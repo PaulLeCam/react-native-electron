@@ -1,5 +1,6 @@
 {
   "name": "react-native-electron-repo",
+  "private": true,
   "version": "0.0.0",
   "description": "Electron extensions to React Native for Web",
   "repository": {
