@@ -1,0 +1,32 @@
+{
+  "name": "example-lite",
+  "productName": "React Native Electron Lite",
+  "version": "1.0.0",
+  "description": "Example React Native Electron application using Vite and react-native-web-lite",
+  "author": {
+    "name": "Paul Le Cam",
+    "email": "paul@ulem.net"
+  },
+  "keywords": [],
+  "license": "MIT",
+  "main": ".vite/build/main.js",
+  "scripts": {
+    "start": "electron-forge start",
+    "make": "electron-forge make",
+    "package": "electron-forge package"
+  },
+  "dependencies": {
+    "@tamagui/react-native-web-lite": "^2.0.0-rc.19",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-native-electron": "workspace:*"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^7.11.1",
+    "@electron-forge/maker-zip": "^7.11.1",
+    "@electron-forge/plugin-vite": "^7.11.1",
+    "@vitejs/plugin-react-swc": "^4.0.0",
+    "electron": "^40.6.1",
+    "vite": "^6.0.0"
+  }
+}

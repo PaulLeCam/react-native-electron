@@ -1,5 +1,6 @@
 packages:
   - example
+  - example-lite
   - library
 
 onlyBuiltDependencies:
