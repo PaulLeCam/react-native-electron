@@ -5,7 +5,9 @@
     "baseUrl": ".",
     "paths": {
       "react-native-web": ["../node_modules/react-native/types"],
-      "react-native-web/*": ["../node_modules/react-native/types/*"]
+      "react-native-web/*": ["../node_modules/react-native/types/*"],
+      "@tamagui/react-native-web-lite": ["../node_modules/react-native/types"],
+      "@tamagui/react-native-web-lite/without-animated": ["../node_modules/react-native/types"]
     }
   }
 }
