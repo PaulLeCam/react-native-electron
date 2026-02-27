@@ -6,4 +6,5 @@ packages:
 onlyBuiltDependencies:
   - '@biomejs/biome'
   - '@swc/core'
+  - esbuild
   - electron

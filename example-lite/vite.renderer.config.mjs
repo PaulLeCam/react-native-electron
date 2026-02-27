@@ -9,4 +9,9 @@ export default defineConfig({
       'react-native': path.resolve(__dirname, '../library/lib/lite.js'),
     },
   },
+  optimizeDeps: {
+    esbuildOptions: {
+      loader: { '.js': 'jsx' },
+    },
+  },
 })
