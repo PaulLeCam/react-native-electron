@@ -1,3 +1,5 @@
+console.log('in RNE lite module')
+
 // Export public APIs from react-native-web-lite supported by react-native
 export {
   AccessibilityInfo,

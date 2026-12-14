@@ -17,7 +17,7 @@ module.exports = [
           },
         },
         env: {
-          targets: 'Electron >= 35',
+          targets: 'Electron >= 40',
         },
       },
     },

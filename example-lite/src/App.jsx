@@ -12,6 +12,8 @@ import {
 } from 'react-native'
 import * as Clipboard from 'react-native-electron/clipboard'
 
+console.log('in App module')
+
 const WEBSITES = {
   'React Native': 'https://reactnative.dev/docs/getting-started',
   'React Native for Web': 'https://necolas.github.io/react-native-web/',
@@ -154,6 +156,8 @@ function schemeStyle(styleName, colorScheme) {
 export default function App() {
   const colorScheme = useColorScheme()
   const [website, setWebSite] = useState(null)
+
+  console.log('render App element')
 
   useEffect(() => {
     const handler = (e) => {
