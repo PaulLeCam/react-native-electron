@@ -9,55 +9,31 @@
   },
   "keywords": [],
   "license": "MIT",
-  "main": ".webpack/main",
+  "main": ".vite/build/main.cjs",
   "scripts": {
     "start": "electron-forge start",
     "make": "electron-forge make",
-    "package": "electron-forge package"
+    "package": "electron-forge package",
+    "typecheck": "tsc"
   },
   "dependencies": {
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-native-electron": "workspace:*"
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-native-electron": "workspace:*",
+    "react-native-web": "^0.22.0"
   },
   "devDependencies": {
-    "@electron-forge/cli": "^7.9.0",
-    "@electron-forge/maker-zip": "^7.9.0",
-    "@electron-forge/plugin-webpack": "7.9.0",
-    "electron": "^38.2.1",
-    "node-loader": "^2.1.0",
-    "swc-loader": "^0.2.6",
-    "webpack": "^5.102.0"
-  },
-  "config": {
-    "forge": {
-      "makers": [
-        {
-          "name": "@electron-forge/maker-zip"
-        }
-      ],
-      "packagerConfig": {},
-      "plugins": [
-        {
-          "name": "@electron-forge/plugin-webpack",
-          "config": {
-            "mainConfig": "./webpack.main.config.js",
-            "renderer": {
-              "config": "./webpack.renderer.config.js",
-              "entryPoints": [
-                {
-                  "html": "./src/index.html",
-                  "js": "./src/renderer.js",
-                  "preload": {
-                    "js": "./node_modules/react-native-electron/lib/preload.js"
-                  },
-                  "name": "main_window"
-                }
-              ]
-            }
-          }
-        }
-      ]
-    }
+    "@electron-forge/cli": "^8.1.0",
+    "@electron-forge/maker-zip": "^8.1.0",
+    "@electron-forge/plugin-vite": "^8.1.0",
+    "@electron-forge/shared-types": "^8.1.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "react-native": "^0.88.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
   }
 }

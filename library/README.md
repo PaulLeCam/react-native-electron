@@ -1,10 +1,10 @@
 # React Native Electron
 
-[Electron](https://www.electronjs.org) extensions to [React Native for Web](https://necolas.github.io/react-native-web/)
+[Electron](https://www.electronjs.org) extensions to [React Native for Web](https://reactnativeweb.dev)
 
 ## Introduction
 
-This project aims to provide extensions to [React Native for Web](https://necolas.github.io/react-native-web/) targeted to the [Electron](https://www.electronjs.org) environment to support additional modules exposed by React Native (`Alert`) or alternative implementations (`Linking`) using Electron APIs.
+This project aims to provide extensions to [React Native for Web](https://reactnativeweb.dev) targeted to the [Electron](https://www.electronjs.org) environment to support additional modules exposed by React Native (`Alert`) or alternative implementations (`Linking`) using Electron APIs.
 
 ## Installation
 
@@ -12,32 +12,38 @@ This project aims to provide extensions to [React Native for Web](https://necola
 npm install react-native-electron
 ```
 
-`electron`, `react` and `react-native-web` are required peer dependencies, make sure to install them as well:
+`electron` (v45+), `react` (v19) and `react-native-web` (v0.22) are required peer dependencies, make sure to install them as well:
 
 ```sh
-npm install electron react react-native-web
+npm install electron react react-dom react-native-web
 ```
 
-`react-art` is also needed if you use `ART`.
+Like `react-native-web`, this package is ESM-only and must be consumed through a bundler, aliasing `react-native` to `react-native-electron` in the renderer process.
+
+TypeScript types require `@types/react` v19 and `react-native` v0.88+ (can be a dev dependency), with `react-native-web/types` added to `compilerOptions.types` in `tsconfig.json`.
 
 ## Electron setup
 
 In order for the APIs exposed by `react-native-electron` to be accessible in Electron's render process, the following setup must be applied:
 
 - The `react-native-electron/main` module must be imported in the main process
-- `BrowserWindow` instances must be created with the `preload` script from `react-native-electron/preload`, for example:
+- `BrowserWindow` instances must be created with a `preload` script importing `react-native-electron/preload`. As this module is ESM and Electron loads sandboxed preload scripts as CommonJS, the preload script should be bundled, for example using Electron Forge's Vite plugin with a `preload` build target:
 
 ```js
+// src/preload.js
+import 'react-native-electron/preload'
+```
+
+```js
+// src/main.js
 webPreferences: {
-  preload: require('node:path').resolve(
-    require.resolve('react-native-electron/preload'),
-  ),
+  preload: path.join(__dirname, 'preload.cjs'),
 },
 ```
 
 ## Example
 
-See the `example` directory for the source code and Webpack config.
+See the `example` directory for the source code and the [Electron Forge](https://www.electronforge.io) + [Vite](https://vite.dev) config.
 
 To run the demo app, fork this repository and run the following commands in the root folder:
 
@@ -68,9 +74,7 @@ Alert.alert(
 
 `Linking.openURL(url: string): Promise<void>`
 
-`Linking.addEventListener(type: string, handler: Function): void`
-
-`Linking.removeEventListener(type: string, handler: Function): void`
+`Linking.addEventListener(type: 'url', handler: (event: { url: string }) => void): { remove(): void }`
 
 `Linking.canOpenURL(): Promise<true>`: always resolves to `true`
 

@@ -37,15 +37,16 @@
     "prepublishOnly": "pnpm run build"
   },
   "peerDependencies": {
-    "electron": ">=35.0.0",
-    "react": "^18.0.0 || ^19.0.0",
-    "react-native-web": "^0.21.0"
+    "electron": ">=45.0.0",
+    "react": "^19.0.0",
+    "react-native-web": "^0.22.0"
   },
   "devDependencies": {
-    "electron": "^38.2.1",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-native": "^0.81.4",
-    "react-native-web": "^0.21.1"
+    "@types/react": "^19.3.0",
+    "electron": "^45.7.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-native": "^0.88.0",
+    "react-native-web": "^0.22.0"
   }
 }

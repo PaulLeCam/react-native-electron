@@ -1,6 +1,8 @@
-const { app, BrowserWindow } = require('electron')
+import path from 'node:path'
+import { app, BrowserWindow } from 'electron'
+import { sendOpenURL } from 'react-native-electron/main'
 
-let appWindow = null
+let appWindow: BrowserWindow | null = null
 
 const createWindow = () => {
   appWindow = new BrowserWindow({
@@ -8,15 +10,19 @@ const createWindow = () => {
     height: 600,
     show: false,
     webPreferences: {
-      preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   })
 
   appWindow.once('ready-to-show', () => {
-    appWindow.show()
+    appWindow?.show()
   })
 
-  appWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY)
+  if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
+    appWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL)
+  } else {
+    appWindow.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`))
+  }
 }
 
 const gotTheLock = app.requestSingleInstanceLock()
@@ -24,8 +30,6 @@ const gotTheLock = app.requestSingleInstanceLock()
 if (!gotTheLock) {
   app.quit()
 } else {
-  const { sendOpenURL } = require('react-native-electron/main')
-
   app.on('second-instance', (_event, argv) => {
     if (appWindow != null) {
       if (appWindow.isMinimized()) {

@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { type ReactNode, StrictMode, useEffect, useState } from 'react'
 import {
   Alert,
   Linking,
@@ -9,14 +9,16 @@ import {
   TouchableOpacity,
   useColorScheme,
   View,
-} from 'react-native'
+} from 'react-native-electron'
 import * as Clipboard from 'react-native-electron/clipboard'
 
 const WEBSITES = {
   'React Native': 'https://reactnative.dev/docs/getting-started',
-  'React Native for Web': 'https://necolas.github.io/react-native-web/',
+  'React Native for Web': 'https://reactnativeweb.dev',
   Electron: 'https://electronjs.org/docs/',
-}
+} as const
+
+type Website = keyof typeof WEBSITES
 
 const GREY_LIGHT = '#EEEEEE'
 const GREY_DARK = '#333333'
@@ -83,16 +85,22 @@ const styles = StyleSheet.create({
   },
 })
 
-function getWebsite(nameOrURI) {
+function getWebsite(nameOrURI: string | null): Website | undefined {
   for (const [name, uri] of Object.entries(WEBSITES)) {
     if (name === nameOrURI || uri === nameOrURI) {
-      return name
+      return name as Website
     }
   }
 }
 
-function NavBar({ active, onSelect }) {
-  const tabs = Object.keys(WEBSITES).map((website) => (
+function NavBar({
+  active,
+  onSelect,
+}: {
+  active: Website | null
+  onSelect: (website: Website) => void
+}) {
+  const tabs = (Object.keys(WEBSITES) as Array<Website>).map((website) => (
     <Pressable
       key={website}
       onPress={() => {
@@ -107,7 +115,7 @@ function NavBar({ active, onSelect }) {
   return <View style={styles.navBar}>{tabs}</View>
 }
 
-function UriBar({ uri }) {
+function UriBar({ uri }: { uri: string }) {
   return (
     <View style={styles.uriBar}>
       <View style={styles.uriValueView}>
@@ -146,23 +154,18 @@ function SelectUriBar() {
   )
 }
 
-function schemeStyle(styleName, colorScheme) {
-  const baseStyle = styles[styleName]
-  return colorScheme === 'dark' ? [baseStyle, styles[`${styleName}Dark`]] : baseStyle
-}
-
 export default function App() {
-  const colorScheme = useColorScheme()
-  const [website, setWebSite] = useState(null)
+  const isDark = useColorScheme() === 'dark'
+  const [website, setWebSite] = useState<Website | null>(null)
 
   useEffect(() => {
-    const handler = (e) => {
+    const handler = (e: { url: string }) => {
       const match = getWebsite(e.url)
       if (match != null) {
         setWebSite(match)
       }
     }
-    Linking.addEventListener('url', handler)
+    const subscription = Linking.addEventListener('url', handler)
 
     Linking.getInitialURL().then((url) => {
       const match = getWebsite(url)
@@ -172,27 +175,27 @@ export default function App() {
     })
 
     return () => {
-      Linking.removeEventListener('url', handler)
+      subscription.remove()
     }
   }, [])
 
-  let uri
-  let uriBar
+  let uriBar: ReactNode
   if (website) {
-    uri = WEBSITES[website]
-    uriBar = <UriBar uri={uri} />
+    uriBar = <UriBar uri={WEBSITES[website]} />
   } else {
     uriBar = <SelectUriBar />
   }
 
   return (
     <StrictMode>
-      <View style={schemeStyle('layout', colorScheme)}>
+      <View style={[styles.layout, isDark && styles.layoutDark]}>
         <View style={styles.titleView}>
-          <Text style={schemeStyle('titleText', colorScheme)}>React Native Electron</Text>
+          <Text style={[styles.titleText, isDark && styles.titleTextDark]}>
+            React Native Electron
+          </Text>
         </View>
         <View style={styles.subtitleView}>
-          <Text style={schemeStyle('subtitleText', colorScheme)}>
+          <Text style={[styles.subtitleText, isDark && styles.subtitleTextDark]}>
             Electron extensions to React Native for Web on {Platform.nativeOS}
           </Text>
         </View>

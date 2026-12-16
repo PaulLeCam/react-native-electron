@@ -1,11 +1,12 @@
 {
   "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2024", "DOM"],
     "declaration": true,
     "strict": true,
-    "baseUrl": ".",
-    "paths": {
-      "react-native-web": ["../node_modules/react-native/types"],
-      "react-native-web/*": ["../node_modules/react-native/types/*"]
-    }
-  }
+    "skipLibCheck": true
+  },
+  "include": ["src", "renderer.d.ts"]
 }

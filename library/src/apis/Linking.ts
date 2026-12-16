@@ -2,35 +2,26 @@ import type { Listener } from '../types.js'
 
 const remote = window.ReactNativeElectron
 
-function noop() {}
+export type LinkingSubscription = { remove(): void }
 
-const eventHandlers = new Map<Listener, Listener>()
+const noopSubscription: LinkingSubscription = { remove() {} }
 
-export const addEventListener = (type: string, handler: Listener): (() => void) => {
+export const addEventListener = (
+  type: string,
+  handler: (event: { url: string }) => void,
+): LinkingSubscription => {
   if (type === 'url' && typeof handler === 'function') {
     const wrapHandler: Listener = (_event, url) => {
-      handler({ type, url })
+      handler({ url: url as string })
     }
-    eventHandlers.set(handler, wrapHandler)
     remote.appOpenURL.addListener(wrapHandler)
-
-    return () => {
-      remote.appOpenURL.removeListener(wrapHandler)
-      eventHandlers.delete(handler)
+    return {
+      remove() {
+        remote.appOpenURL.removeListener(wrapHandler)
+      },
     }
   }
-
-  return noop
-}
-
-export const removeEventListener = (type: string, handler: Listener): void => {
-  if (type === 'url' && typeof handler === 'function') {
-    const wrapHandler = eventHandlers.get(handler)
-    if (wrapHandler) {
-      remote.appOpenURL.removeListener(wrapHandler)
-    }
-    eventHandlers.delete(handler)
-  }
+  return noopSubscription
 }
 
 export const openURL = async (url: string): Promise<void> => {
