@@ -12,6 +12,7 @@ export type ModuleName =
   | 'print'
   | 'screenCapture'
   | 'secureStore'
+  | 'sqlite'
 
 export function channel(module: ModuleName, method: string): string {
   return `rne:${module}:${method}`
@@ -27,4 +28,6 @@ export const SYNC_CHANNELS: ReadonlyArray<string> = [
   channel('device', 'constants'),
   channel('notifications', 'lastResponse'),
   channel('localization', 'systemLanguages'),
+  channel('sqlite', 'constants'),
+  channel('sqlite', 'kvSync'),
 ]

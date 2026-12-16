@@ -18,7 +18,9 @@
       "expo-notifications": ["./node_modules/react-native-electron/dist/notifications.d.ts"],
       "expo-print": ["./node_modules/react-native-electron/dist/print.d.ts"],
       "expo-screen-capture": ["./node_modules/react-native-electron/dist/screen-capture.d.ts"],
-      "expo-secure-store": ["./node_modules/react-native-electron/dist/secure-store.d.ts"]
+      "expo-secure-store": ["./node_modules/react-native-electron/dist/secure-store.d.ts"],
+      "expo-sqlite": ["./node_modules/react-native-electron/dist/sqlite.d.ts"],
+      "expo-sqlite/kv-store": ["./node_modules/react-native-electron/dist/sqlite-kv-store.d.ts"]
     }
   },
   "include": ["src", "*.mts"]

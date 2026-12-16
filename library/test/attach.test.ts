@@ -68,6 +68,29 @@ describe('attach()', () => {
     ).toThrow('invalid origin "nope"')
   })
 
+  test('passes module options to the module', () => {
+    const registry = createRegistry()
+    createAttach(registry)(asWebContents(createFakeWebContents()), {
+      origins: '*',
+      modules: { clipboard: true, sqlite: { databases: ['app.db'] } },
+    })
+    expect(registry.sqlite).toHaveBeenCalledWith(expect.anything(), { databases: ['app.db'] })
+    expect(registry.clipboard).toHaveBeenCalledWith(expect.anything(), true)
+  })
+
+  test('rejects invalid sqlite grants', () => {
+    const attach = createAttach(createRegistry())
+    for (const sqlite of [{ databases: [] }, { databases: ['../x'] }, true]) {
+      expect(() =>
+        attach(asWebContents(createFakeWebContents()), {
+          origins: '*',
+          // @ts-expect-error invalid on purpose
+          modules: { sqlite: sqlite as unknown as { databases: Array<string> } | 1 },
+        }),
+      ).toThrow('react-native-electron: invalid "sqlite" databases')
+    }
+  })
+
   test('throws on unknown modules', () => {
     const attach = createAttach(createRegistry())
     expect(() =>

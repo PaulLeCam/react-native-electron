@@ -10,5 +10,5 @@
     "isolatedDeclarations": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "renderer.d.ts"]
+  "include": ["src", "build", "renderer.d.ts"]
 }

@@ -51,6 +51,40 @@ const api: ReactNativeElectron = {
     print: (options) => ipcRenderer.invoke(channel('print', 'print'), options),
     printToFile: (options) => ipcRenderer.invoke(channel('print', 'printToFile'), options),
   },
+  sqlite: {
+    open: (name, options) => ipcRenderer.invoke(channel('sqlite', 'open'), name, options),
+    close: (connection) => ipcRenderer.invoke(channel('sqlite', 'close'), connection),
+    exec: (connection, source) => ipcRenderer.invoke(channel('sqlite', 'exec'), connection, source),
+    run: (connection, source, params) =>
+      ipcRenderer.invoke(channel('sqlite', 'run'), connection, source, params),
+    getAll: (connection, source, params) =>
+      ipcRenderer.invoke(channel('sqlite', 'getAll'), connection, source, params),
+    getFirst: (connection, source, params) =>
+      ipcRenderer.invoke(channel('sqlite', 'getFirst'), connection, source, params),
+    prepare: (connection, source) =>
+      ipcRenderer.invoke(channel('sqlite', 'prepare'), connection, source),
+    execute: (connection, source, params, raw) =>
+      ipcRenderer.invoke(channel('sqlite', 'execute'), connection, source, params, raw),
+    statementExecute: (statement, params, raw) =>
+      ipcRenderer.invoke(channel('sqlite', 'statementExecute'), statement, params, raw),
+    columnNames: (statement) => ipcRenderer.invoke(channel('sqlite', 'columnNames'), statement),
+    finalize: (statement) => ipcRenderer.invoke(channel('sqlite', 'finalize'), statement),
+    isInTransaction: (connection) =>
+      ipcRenderer.invoke(channel('sqlite', 'isInTransaction'), connection),
+    deleteDatabase: (name) => ipcRenderer.invoke(channel('sqlite', 'deleteDatabase'), name),
+    getConstants: () => ipcRenderer.sendSync(channel('sqlite', 'constants')),
+    kvSync: (name, method, args) =>
+      ipcRenderer.sendSync(channel('sqlite', 'kvSync'), name, method, args),
+    addChangeListener(listener) {
+      const handler = (_event: unknown, change: Parameters<typeof listener>[0]) => {
+        listener(change)
+      }
+      ipcRenderer.on(channel('sqlite', 'change'), handler)
+      return () => {
+        ipcRenderer.removeListener(channel('sqlite', 'change'), handler)
+      }
+    },
+  },
   screenCapture: {
     isAvailable: () => ipcRenderer.invoke(channel('screenCapture', 'isAvailable')),
     prevent: (key) => ipcRenderer.invoke(channel('screenCapture', 'prevent'), key),

@@ -23,6 +23,8 @@
 - Added the `react-native-electron/print` module, implementing `expo-print`: prints the current window or HTML rendered with JavaScript disabled, and writes PDFs.
 - Added the `react-native-electron/screen-capture` module, implementing `expo-screen-capture` with the windows' content protection on macOS and Windows.
 - Added the `react-native-electron/keep-awake` module, implementing `expo-keep-awake` with Electron's `powerSaveBlocker`.
+- Added the `react-native-electron/sqlite` module, implementing `expo-sqlite` with `node:sqlite` in a worker thread of the main process, for the databases granted to each window in `attach()`.
+- Added the `react-native-electron/sqlite-kv-store` module, implementing `expo-sqlite/kv-store`'s `Storage` with synchronous methods run by the main process, which can also use the stores from `react-native-electron/main`.
 - Added the `react-native-electron/secure-store` module, implementing `expo-secure-store` with Electron's `safeStorage`.
 - Added `expo-clipboard` functions to the `react-native-electron/clipboard` module, including images and HTML, and the `@react-native-clipboard/clipboard` default export.
 - `Alert.alert()` supports the `'cancel'` button style, pressed when the dialog is dismissed with Escape.

@@ -14,12 +14,19 @@ import { register as notifications } from './main/modules/notifications.js'
 import { register as print } from './main/modules/print.js'
 import { register as screenCapture } from './main/modules/screenCapture.js'
 import { register as secureStore } from './main/modules/secureStore.js'
+import { register as sqlite } from './main/modules/sqlite.js'
 
 export { getURLFromArgv } from './main/argv.js'
-export type { AttachFunction, AttachOptions } from './main/attach.js'
+export type {
+  AttachFunction,
+  AttachOptions,
+  ModuleOptions,
+  SQLiteModuleOptions,
+} from './main/attach.js'
 export { handleDeepLinks } from './main/deepLinks.js'
 export { sendOpenURL } from './main/modules/linking.js'
 export type { Origins } from './main/origins.js'
+export { SQLiteStorage, Storage } from './main/sqlite/storage.js'
 export type { ModuleName } from './shared/channels.js'
 
 export const attach: AttachFunction = createAttach(
@@ -37,6 +44,7 @@ export const attach: AttachFunction = createAttach(
     print,
     screenCapture,
     secureStore,
+    sqlite,
   },
   { ipcMain },
 )

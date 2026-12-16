@@ -128,6 +128,32 @@ export type PlatformSelection = {
   default?: unknown
 }
 
+export type SQLiteConstants = {
+  defaultDatabaseDirectory: string
+}
+
+export type SQLiteOpenOptions = {
+  enableChangeListener?: boolean
+  useNewConnection?: boolean
+  directory?: string
+}
+
+export type SQLiteBindValue = string | number | boolean | null | Uint8Array
+export type SQLiteBindParams = Array<SQLiteBindValue> | Record<string, SQLiteBindValue>
+export type SQLiteRunResult = { lastInsertRowId: number; changes: number }
+export type SQLiteRow = Record<string, unknown>
+export type SQLiteExecuteRecord = SQLiteRunResult & { columns: Array<string>; rows: Array<unknown> }
+
+export type SQLiteChangeRecord = {
+  databaseName: string
+  databaseFilePath: string
+  tableName: string
+  rowId: number
+}
+
+export type KVSyncMethod =
+  'getItem' | 'setItem' | 'removeItem' | 'getAllKeys' | 'clear' | 'getLength' | 'getKeyByIndex'
+
 export type ReactNativeElectron = {
   platform: string
   alert: {
@@ -171,6 +197,37 @@ export type ReactNativeElectron = {
   print: {
     print(options: PrintRequest): Promise<void>
     printToFile(options: PrintToFileRequest): Promise<FilePrintResult>
+  }
+  sqlite: {
+    open(name: string, options: SQLiteOpenOptions): Promise<number>
+    close(connection: number): Promise<void>
+    exec(connection: number, source: string): Promise<void>
+    run(connection: number, source: string, params: SQLiteBindParams): Promise<SQLiteRunResult>
+    getAll(connection: number, source: string, params: SQLiteBindParams): Promise<Array<SQLiteRow>>
+    getFirst(
+      connection: number,
+      source: string,
+      params: SQLiteBindParams,
+    ): Promise<SQLiteRow | null>
+    prepare(connection: number, source: string): Promise<number>
+    execute(
+      connection: number,
+      source: string,
+      params: SQLiteBindParams,
+      raw: boolean,
+    ): Promise<SQLiteExecuteRecord>
+    statementExecute(
+      statement: number,
+      params: SQLiteBindParams,
+      raw: boolean,
+    ): Promise<SQLiteExecuteRecord>
+    columnNames(statement: number): Promise<Array<string>>
+    finalize(statement: number): Promise<void>
+    isInTransaction(connection: number): Promise<boolean>
+    deleteDatabase(name: string): Promise<void>
+    getConstants(): SyncReply<SQLiteConstants> | undefined
+    kvSync(name: string, method: KVSyncMethod, args: Array<unknown>): SyncReply<unknown> | undefined
+    addChangeListener(listener: (change: SQLiteChangeRecord) => void): () => void
   }
   screenCapture: {
     isAvailable(): Promise<boolean>

@@ -55,7 +55,7 @@ attach(window.webContents, {
 
 Registers the main process handlers of the enabled modules for the given `webContents` only. Calls from windows that are not attached, or to modules that are not enabled, mostly fail with an error whose `code` is `'ERR_UNAVAILABLE'`, while `Linking` `url` event listeners never get called; some modules fall back to other values instead, as described in their section. A `webContents` can only be attached once. The `application` and `localization` modules read values synchronously: call `attach()` before loading a page that imports them.
 
-- `modules`: the modules to enable, set to `true`: `alert`, `appearance`, `appState` and `linking` for the React Native APIs, and the [additional APIs](#additional-apis) modules.
+- `modules`: the modules to enable, set to `true`: `alert`, `appearance`, `appState` and `linking` for the React Native APIs, and the [additional APIs](#additional-apis) modules. The `sqlite` module is enabled with the databases the window may open instead, such as `sqlite: { databases: ['app.db'] }`.
 - `origins` (required): array of URLs whose origin may call the enabled modules, or `'*'` to allow any origin. Origins are compared as `protocol//host`, so `http://localhost:5173/index.html` matches `http://localhost:5173`, and any `file:` URL matches `file://`. Use the dev server URL provided by your tooling rather than a hard-coded port.
 
 Calls are only accepted from the top-level frame of the window, and only while it shows a page from an allowed origin: if the window navigates to another origin, calls are rejected.
@@ -172,12 +172,6 @@ Platform.select(selection: {
 
 Returns the value for the current OS (`win32`, `linux` or `darwin`) if present, otherwise `electron`, then `web`, then `default`.
 
-## Desktop UI notes
-
-- **Hover and focus:** React Native for Web's `Pressable` provides `hovered` and `focused` (in addition to `pressed`) to its `style` and `children` functions, and supports the `onHoverIn` and `onHoverOut` props, to style controls for mouse and keyboard users.
-- **Accessibility:** React Native for Web components still map the `accessibility*` props, but ignore `accessibilityActions` and `onAccessibilityAction`. Prefer the `aria-*` and `role` props, which match the DOM. A React warning about an `accessibility*` prop means it reached a plain DOM element instead of a React Native for Web component.
-- **Custom title bars:** there is no dedicated API, use the `-webkit-app-region: drag` CSS property on the draggable area (`no-drag` on the controls it contains), and the `titleBarStyle` and `titleBarOverlay` options of `BrowserWindow`.
-
 ## Additional APIs
 
 These modules provide additional functionalities not part of the main React Native APIs. Each module exports every name of the package it implements, so aliasing the package is a drop-in replacement: unsupported functions throw or reject with an error whose `code` is `'ERR_UNAVAILABLE'`. Most of them implement a subset of a community package's API, so the package can be aliased to the module in the renderer bundler config, like `react-native` is aliased to `react-native-electron`. Functions of the package that Electron cannot support are exported, but throw or reject with an error whose `code` is `'ERR_UNAVAILABLE'`.
@@ -201,6 +195,8 @@ export default defineConfig({
       { find: /^expo-print$/, replacement: 'react-native-electron/print' },
       { find: /^expo-screen-capture$/, replacement: 'react-native-electron/screen-capture' },
       { find: /^expo-secure-store$/, replacement: 'react-native-electron/secure-store' },
+      { find: /^expo-sqlite\/kv-store$/, replacement: 'react-native-electron/sqlite-kv-store' },
+      { find: /^expo-sqlite$/, replacement: 'react-native-electron/sqlite' },
     ],
   },
 })
@@ -310,6 +306,40 @@ Implements [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/secur
 Values are encrypted in the main process and the encrypted values are stored in the renderer's `localStorage`, scoped by the `keychainService` option. Encryption uses `safeStorage`'s asynchronous APIs: when `getItemAsync()` reads a value encrypted with a key that has since been rotated, the value is encrypted again and replaced. Keys must only contain alphanumeric characters, `.`, `-` and `_`. Setting `requireAuthentication: true` rejects with an `ERR_UNAVAILABLE` error, the other options are ignored. The synchronous `getItem()` and `setItem()` functions are unavailable.
 
 On macOS, the encryption key is stored in the Keychain and tied to the app's code signature: values stored by an unsigned or ad-hoc signed build may not be readable after the app is signed differently, and macOS may prompt the user to allow access to the Keychain item.
+
+### SQLite (`sqlite`)
+
+Implements [`expo-sqlite`](https://docs.expo.dev/versions/latest/sdk/sqlite/) (tracked version: 58.0) with [Node's `node:sqlite`](https://nodejs.org/api/sqlite.html), exported by the `react-native-electron/sqlite` module. Databases are opened by a worker thread of the main process, so queries do not block the main process.
+
+```js
+attach(window.webContents, {
+  origins: ['file://'],
+  modules: { sqlite: { databases: ['app.db'] } },
+})
+```
+
+- A window can only open the databases named in `databases`, and `':memory:'` databases private to the connection. Names are file names (no path separators), the files are in `<userData>/SQLite/` (`defaultDatabaseDirectory`), created on first open. The `directory` arguments are unavailable.
+- `openDatabaseAsync(databaseName, options?)`: as in Expo, opens of the same database with the same options share a connection, closed when each has called `closeAsync()`, unless `useNewConnection: true` is set (`:memory:` databases are never shared). `deleteDatabaseAsync(databaseName)` rejects while a connection has the database open.
+- `SQLiteDatabase`: `execAsync()`, `runAsync()`, `getFirstAsync()`, `getAllAsync()`, `getEachAsync()` (reads all the rows, then yields them), `prepareAsync()`, `withTransactionAsync()`, `withExclusiveTransactionAsync()` (on a new connection), `isInTransactionAsync()`, `closeAsync()` and the `sql` tagged template (awaited, `values()`, `first()` and `each()`). Parameters are bound as in Expo: variadic, array or object with the `$`, `:` or `@` prefix in keys, and unknown named parameters are ignored. Unlike Expo, object keys without a prefix also bind.
+- `SQLiteStatement`: `executeAsync()`, `executeForRawResultAsync()`, `getColumnNamesAsync()` and `finalizeAsync()`. Execution reads all the rows of the result.
+- `SQLiteProvider` and `useSQLiteContext()`, with `useSuspense`, `onInit` and `onError`.
+- `addDatabaseChangeListener(listener)`: called for writes to databases the window opened with `enableChangeListener: true`, made through this module by any window or by the [kv-store](#key-value-store-sqlite-kv-store). Writes made by other processes or connections are not reported. Each statement sends one event per table it writes, `rowId` is the inserted row id for a single-row insert, otherwise `-1`.
+- All the synchronous functions and methods, sessions, `serializeAsync()`, `deserializeDatabaseAsync()`, `backupDatabaseAsync()`, `loadExtensionAsync()`, `importDatabaseFromAssetAsync()` (and `SQLiteProvider`'s `assetSource`) and `configureWeb()` are unavailable. `bundledExtensions` is empty.
+
+Databases use WAL journal mode. Connections do not wait for locks: a write to a database while another connection holds its write lock (an open transaction in another window, or `withTransactionAsync()` from the same page while using `withExclusiveTransactionAsync()`) rejects at once with SQLite's `database is locked` error, retrying is up to the app. `ATTACH` statements are denied and extensions cannot be loaded.
+
+Connections, statements and open transactions of a page are closed (and rolled back) when it reloads, navigates to another page, crashes or is closed. Databases and statements that are garbage collected without `closeAsync()` or `finalizeAsync()` are also closed, as in Expo. Integers beyond `Number.MAX_SAFE_INTEGER` are read as approximate numbers, as in Expo.
+
+### Key-value store (`sqlite-kv-store`)
+
+Implements the [`expo-sqlite/kv-store`](https://docs.expo.dev/versions/latest/sdk/sqlite/#key-value-storage) key-value store (tracked version: 58.0), exported by the `react-native-electron/sqlite-kv-store` module and enabled by the `sqlite` module: grant the store's database, `ExpoSQLiteStorage` for the default `Storage`, in `databases`. Alias `expo-sqlite/kv-store` before `expo-sqlite`, or `@react-native-async-storage/async-storage` for the `AsyncStorage`-compatible methods.
+
+- `Storage`, `AsyncStorage` and the default export are the same `SQLiteStorage` instance, `new SQLiteStorage(databaseName)` uses another database. The data format is Expo's, so a database can be read by Expo apps.
+- Asynchronous methods (`getItemAsync()`, `setItemAsync()`, `multiSet()`, `mergeItem()`...) use a connection of the page, `multiSet()`, `multiRemove()` and `multiMerge()` writing in one transaction.
+- Synchronous methods (`getItemSync()`, `setItemSync()`...) are run by the main process, on a connection shared by every window: `closeSync()` does nothing. Reading a store that does not exist yet returns empty values without creating its database or table. An updater function passed to `setItemSync()` reads and writes in two calls, so a write from another window may happen between them.
+- The main process can use the same stores, `Storage` and `SQLiteStorage` are also exported by `react-native-electron/main`. Their writes are sent to `addDatabaseChangeListener()` listeners.
+
+Stores are shared by all the windows granted their database: windows writing at the same time can get `database is locked` errors, see [SQLite](#sqlite-sqlite).
 
 ### Clipboard (`clipboard`)
 

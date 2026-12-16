@@ -60,6 +60,14 @@
       "types": "./dist/notifications.d.ts",
       "default": "./dist/notifications.js"
     },
+    "./sqlite": {
+      "types": "./dist/sqlite.d.ts",
+      "default": "./dist/sqlite.js"
+    },
+    "./sqlite-kv-store": {
+      "types": "./dist/sqlite-kv-store.d.ts",
+      "default": "./dist/sqlite-kv-store.js"
+    },
     "./main": {
       "types": "./dist/main.d.ts",
       "default": "./dist/main.js"
@@ -92,10 +100,12 @@
     "expo-print": "^58.0.9",
     "expo-screen-capture": "^58.0.6",
     "expo-secure-store": "^58.0.4",
+    "expo-sqlite": "^58.0.19",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-native": "^0.88.0",
     "react-native-web": "^0.22.0",
+    "rolldown": "1.5.0",
     "tsdown": "^0.23.10",
     "vitest": "^5.1.2"
   }

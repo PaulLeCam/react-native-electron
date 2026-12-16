@@ -20,6 +20,7 @@ import { NotificationsPanel } from './panels/Notifications'
 import { PrintPanel } from './panels/Print'
 import { PrivacyPanel } from './panels/Privacy'
 import { SecureStoragePanel } from './panels/SecureStorage'
+import { SQLitePanel } from './panels/SQLite'
 import { usePalette } from './theme'
 
 type Section =
@@ -29,6 +30,7 @@ type Section =
   | 'notifications'
   | 'print'
   | 'secureStorage'
+  | 'sqlite'
   | 'privacy'
   | 'keepAwake'
   | 'language'
@@ -41,6 +43,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'notifications', label: 'Notifications' },
   { id: 'print', label: 'Print' },
   { id: 'secureStorage', label: 'Secure storage' },
+  { id: 'sqlite', label: 'SQLite' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'keepAwake', label: 'Keep awake' },
   { id: 'language', label: 'Language & region' },
@@ -254,6 +257,9 @@ export default function App() {
       break
     case 'secureStorage':
       panel = <SecureStoragePanel />
+      break
+    case 'sqlite':
+      panel = <SQLitePanel />
       break
     case 'privacy':
       panel = <PrivacyPanel hidden={hiddenFromCapture} onChange={setHiddenFromCapture} />

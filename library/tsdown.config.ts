@@ -1,5 +1,7 @@
 import { defineConfig } from 'tsdown'
 
+import { inlineWorker } from './build/inlineWorker.ts'
+
 export default defineConfig({
   entry: [
     'src/index.ts',
@@ -12,6 +14,8 @@ export default defineConfig({
     'src/screen-capture.ts',
     'src/print.ts',
     'src/notifications.ts',
+    'src/sqlite.ts',
+    'src/sqlite-kv-store.ts',
     'src/main.ts',
     'src/preload.ts',
   ],
@@ -21,4 +25,5 @@ export default defineConfig({
   unbundle: true,
   // Node built-ins are only imported by main-process modules
   deps: { neverBundle: [/^node:/] },
+  plugins: [inlineWorker()],
 })

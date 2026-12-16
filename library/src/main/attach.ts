@@ -3,10 +3,20 @@ import type { IpcMain, IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'ele
 import { type ModuleName, SYNC_CHANNELS } from '../shared/channels.js'
 import type { SyncReply } from '../types.js'
 import { isAllowedSender, normalizeOrigin, type Origins } from './origins.js'
+import { isValidDatabaseName } from './sqlite/names.js'
+
+export type SQLiteModuleOptions = {
+  /** Database names this window may open, files in `<userData>/SQLite/` */
+  databases: ReadonlyArray<string>
+}
+
+export type ModuleOptions = { [Name in Exclude<ModuleName, 'sqlite'>]: true } & {
+  sqlite: SQLiteModuleOptions
+}
 
 export type AttachOptions = {
   origins: Origins
-  modules: Partial<Record<ModuleName, true>>
+  modules: Partial<ModuleOptions>
 }
 
 export type ModuleContext = {
@@ -22,7 +32,9 @@ export type ModuleContext = {
 
 const NOT_ALLOWED = 'react-native-electron: sender not allowed'
 
-export type ModuleRegistry = Record<ModuleName, (context: ModuleContext) => void>
+export type ModuleRegistry = {
+  [Name in ModuleName]: (context: ModuleContext, options: ModuleOptions[Name]) => void
+}
 
 export type AttachFunction = (webContents: WebContents, options: AttachOptions) => void
 
@@ -30,6 +42,17 @@ export type CreateAttachOptions = {
   /** Used to install the fallback listeners of synchronous channels */
   ipcMain?: Pick<IpcMain, 'on'>
   syncChannels?: ReadonlyArray<string>
+}
+
+function validateSQLiteOptions(options: unknown): void {
+  const databases = (options as SQLiteModuleOptions | null)?.databases
+  if (
+    !Array.isArray(databases) ||
+    databases.length === 0 ||
+    !databases.every((name) => isValidDatabaseName(name))
+  ) {
+    throw new Error('react-native-electron: invalid "sqlite" databases')
+  }
 }
 
 function validateOrigins(origins: Origins): void {
@@ -118,16 +141,25 @@ export function createAttach(
       },
     }
 
-    const enabledModules = Object.entries(modules).filter(([, enabled]) => enabled === true)
-    for (const [name] of enabledModules) {
+    const enabledModules = Object.entries(modules).filter(([name, options]) =>
+      name === 'sqlite' ? options != null : options === true,
+    )
+    for (const [name, options] of enabledModules) {
       if (!Object.hasOwn(registry, name)) {
         throw new Error(`react-native-electron: unknown module "${name}"`)
+      }
+      if (name === 'sqlite') {
+        validateSQLiteOptions(options)
       }
     }
 
     attached.add(webContents)
-    for (const [name] of enabledModules) {
-      registry[name as ModuleName](context)
+    for (const [name, options] of enabledModules) {
+      const register = registry[name as ModuleName] as (
+        context: ModuleContext,
+        options: unknown,
+      ) => void
+      register(context, options)
     }
   }
 }

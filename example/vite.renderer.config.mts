@@ -17,6 +17,8 @@ export default defineConfig({
       { find: /^expo-print$/, replacement: 'react-native-electron/print' },
       { find: /^expo-screen-capture$/, replacement: 'react-native-electron/screen-capture' },
       { find: /^expo-secure-store$/, replacement: 'react-native-electron/secure-store' },
+      { find: /^expo-sqlite\/kv-store$/, replacement: 'react-native-electron/sqlite-kv-store' },
+      { find: /^expo-sqlite$/, replacement: 'react-native-electron/sqlite' },
     ],
     // Forge enables this by default, which breaks resolving dependencies of pnpm-linked packages
     preserveSymlinks: false,

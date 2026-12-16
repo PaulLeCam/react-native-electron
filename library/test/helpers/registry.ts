@@ -17,6 +17,7 @@ export function createRegistry(overrides: Partial<ModuleRegistry> = {}): ModuleR
     print: vi.fn(),
     screenCapture: vi.fn(),
     secureStore: vi.fn(),
+    sqlite: vi.fn(),
     ...overrides,
   }
 }
