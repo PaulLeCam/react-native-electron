@@ -47,15 +47,15 @@ const window = new BrowserWindow({
 attach(window.webContents, {
   // Vite dev server URL in development, packaged files in production
   origins: [MAIN_WINDOW_VITE_DEV_SERVER_URL ?? 'file://'],
-  modules: { alert: true, clipboard: true, linking: true },
+  modules: { alert: true, appearance: true, appState: true, clipboard: true, linking: true },
 })
 ```
 
 ### `attach(webContents, options)`
 
-Registers the main process handlers of the enabled modules for the given `webContents` only. Calls from windows that are not attached, or to modules that are not enabled, fail with an error whose `code` is `'ERR_UNAVAILABLE'`, while `Linking` `url` event listeners never get called. A `webContents` can only be attached once.
+Registers the main process handlers of the enabled modules for the given `webContents` only. Calls from windows that are not attached, or to modules that are not enabled, mostly fail with an error whose `code` is `'ERR_UNAVAILABLE'`, while `Linking` `url` event listeners never get called; some modules fall back to other values instead, as described in their section. A `webContents` can only be attached once. The `application` and `localization` modules read values synchronously: call `attach()` before loading a page that imports them.
 
-- `modules`: the modules to enable, any of `alert`, `clipboard` and `linking`, set to `true`.
+- `modules`: the modules to enable, set to `true`: `alert`, `appearance`, `appState` and `linking` for the React Native APIs, and the [additional APIs](#additional-apis) modules.
 - `origins` (required): array of URLs whose origin may call the enabled modules, or `'*'` to allow any origin. Origins are compared as `protocol//host`, so `http://localhost:5173/index.html` matches `http://localhost:5173`, and any `file:` URL matches `file://`. Use the dev server URL provided by your tooling rather than a hard-coded port.
 
 Calls are only accepted from the top-level frame of the window, and only while it shows a page from an allowed origin: if the window navigates to another origin, calls are rejected.
@@ -64,18 +64,29 @@ Calls are only accepted from the top-level frame of the window, and only while i
 
 Sends the URL to the `Linking` `url` event listeners of the windows attached with the `linking` module, for example from the `second-instance` or `open-url` app events.
 
-### `getURLFromArgv(argv)`
+### `handleDeepLinks(app)`
 
-Returns the last URL in the given command line arguments, ignoring the executable, app path, file paths and Chromium switches, or `null` if there is none. Useful to get the URL from the `argv` of the `second-instance` app event.
+Forwards deep links to the `Linking` APIs of the windows attached with the `linking` module. Call it in the main process before the app `ready` event, after acquiring the single instance lock if the app uses one:
+
+- macOS `open-url` events and `second-instance` events (the URL in the arguments of the second instance, see `getURLFromArgv()`) are sent to the `Linking` `url` event listeners of the attached windows whose page has called `Linking.getInitialURL()`.
+- If there is no such window, the URL is returned by `Linking.getInitialURL()` instead, so call it when the app starts: while the first window is loading, the URL becomes the launch URL; later, for example after all windows are closed on macOS, it is returned once by the next call.
 
 ```js
-app.on('second-instance', (_event, argv) => {
-  const url = getURLFromArgv(argv)
-  if (url != null) {
-    sendOpenURL(url)
-  }
-})
+import { app } from 'electron'
+import { handleDeepLinks } from 'react-native-electron/main'
+
+if (app.requestSingleInstanceLock()) {
+  handleDeepLinks(app)
+} else {
+  app.quit()
+}
 ```
+
+The app still needs to register its URL scheme, for example with `app.setAsDefaultProtocolClient()` or the `protocols` option of its packager.
+
+### `getURLFromArgv(argv)`
+
+Returns the last URL in the given command line arguments, ignoring the executable, app path, file paths and Chromium switches, or `null` if there is none. `handleDeepLinks()` uses it for `second-instance` events.
 
 ## Example
 
@@ -99,12 +110,32 @@ These APIs mostly match React Native APIs, possibly with additional exports or o
 Alert.alert(
   title: string,
   message?: string,
-  buttons?: Array<{ text: string; onPress?: () => void }>,
+  buttons?: Array<{ text: string; onPress?: () => void; style?: 'default' | 'cancel' | 'destructive' }>,
   type?: 'none' | 'info' | 'error' | 'question' | 'warning',
 ): void
 ```
 
-`buttons` defaults to `[]` and `type` to `'none'`.
+`buttons` defaults to `[]` and `type` to `'none'`. The first button is the default one, pressed with Return. The button with the `'cancel'` style is pressed when the dialog is dismissed with Escape, `'destructive'` has no specific styling.
+
+### Appearance
+
+[React Native's Appearance](https://reactnative.dev/docs/appearance) implementation from React Native for Web, with `setColorScheme()` also setting [Electron's `nativeTheme.themeSource`](https://www.electronjs.org/docs/latest/api/native-theme) when the window is attached with the `appearance` module, so native menus, dialogs and title bars follow the color scheme.
+
+`Appearance.setColorScheme(scheme: 'light' | 'dark' | 'unspecified'): void`: `'unspecified'` (or `null`) follows the system color scheme again.
+
+`nativeTheme` is shared by the whole app: setting the color scheme in one window applies to the native UI of all windows, and to the `prefers-color-scheme` media query in all of them.
+
+### AppState
+
+[React Native's AppState](https://reactnative.dev/docs/appstate) and `useAppState()`. When the window is attached with the `appState` module, the state follows the Electron window:
+
+- `active`: the window is focused.
+- `inactive`: the window is visible but not focused, for example when another app is in the foreground.
+- `background`: the window is minimized or hidden.
+
+Otherwise React Native for Web's behavior applies: `active` when the page is visible, `background` when it is hidden. Apps that treat any state other than `active` as backgrounded should only enable the module if they expect `inactive`. Window events that happen together, such as losing focus then being minimized, result in a single `change` event (delayed by 50ms).
+
+The `blur` and `focus` events are emitted when the window loses or gains focus, whether or not the module is enabled.
 
 ### Linking
 
@@ -116,7 +147,7 @@ Alert.alert(
 
 `Linking.canOpenURL(url: string): Promise<boolean>`: always resolves to `true`
 
-`Linking.getInitialURL(): Promise<string | null>`: resolves with the last URL in the process' command line arguments (see `getURLFromArgv()`), expecting the app to be opened by a command such as `myapp myapp://test`
+`Linking.getInitialURL(): Promise<string | null>`: resolves with the URL that launched the app, like React Native: the URL received by `handleDeepLinks()` before the first page was ready (the last one if several were received), otherwise the last URL in the process' command line arguments (see `getURLFromArgv()`), expecting the app to be opened by a command such as `myapp myapp://test`. The launch URL is returned by every call, including after a reload or in other windows. A URL received by `handleDeepLinks()` later while no page was ready is returned once instead.
 
 ### Platform
 
@@ -141,17 +172,94 @@ Platform.select(selection: {
 
 Returns the value for the current OS (`win32`, `linux` or `darwin`) if present, otherwise `electron`, then `web`, then `default`.
 
+## Desktop UI notes
+
+- **Hover and focus:** React Native for Web's `Pressable` provides `hovered` and `focused` (in addition to `pressed`) to its `style` and `children` functions, and supports the `onHoverIn` and `onHoverOut` props, to style controls for mouse and keyboard users.
+- **Accessibility:** React Native for Web components still map the `accessibility*` props, but ignore `accessibilityActions` and `onAccessibilityAction`. Prefer the `aria-*` and `role` props, which match the DOM. A React warning about an `accessibility*` prop means it reached a plain DOM element instead of a React Native for Web component.
+- **Custom title bars:** there is no dedicated API, use the `-webkit-app-region: drag` CSS property on the draggable area (`no-drag` on the controls it contains), and the `titleBarStyle` and `titleBarOverlay` options of `BrowserWindow`.
+
 ## Additional APIs
 
-These modules provide additional functionalities not part of the main React Native APIs.
+These modules provide additional functionalities not part of the main React Native APIs. Most of them implement a subset of a community package's API, so the package can be aliased to the module in the renderer bundler config, like `react-native` is aliased to `react-native-electron`. Functions of the package that Electron cannot support are exported, but throw or reject with an error whose `code` is `'ERR_UNAVAILABLE'`.
 
-### Clipboard
+Each module must be enabled for the window in `attach()`, using the module name in the heading below.
 
-Theses APIs provide interactions with the system's clipboard using [Electron's `clipboard` module](https://www.electronjs.org/docs/latest/api/clipboard). They are exported by the `react-native-electron/clipboard` module.
+For example with Vite, to import the modules using the Expo package names:
 
-`getString(): Promise<string>`
+```ts
+// vite.renderer.config.mts
+export default defineConfig({
+  resolve: {
+    alias: [
+      { find: /^react-native$/, replacement: 'react-native-electron' },
+      { find: /^expo-application$/, replacement: 'react-native-electron/application' },
+      { find: /^expo-clipboard$/, replacement: 'react-native-electron/clipboard' },
+      { find: /^expo-keep-awake$/, replacement: 'react-native-electron/keep-awake' },
+      { find: /^expo-localization$/, replacement: 'react-native-electron/localization' },
+      { find: /^expo-secure-store$/, replacement: 'react-native-electron/secure-store' },
+    ],
+  },
+})
+```
 
-`setString(value: string): Promise<void>`
+With TypeScript, map the same names to the module types in `compilerOptions.paths`, for example `"expo-clipboard": ["./node_modules/react-native-electron/dist/clipboard.d.ts"]`. The example app uses both.
+
+### Application (`application`)
+
+Implements [`expo-application`](https://docs.expo.dev/versions/latest/sdk/application/) (tracked version: 58.1), exported by the `react-native-electron/application` module.
+
+- `applicationName: string | null`: `app.getName()`
+- `nativeApplicationVersion: string | null`: `app.getVersion()`
+- `applicationId: null`, `nativeBuildVersion: null`: Electron has no equivalent
+
+Both constants are `null` if the window is not attached with the `application` module. All the functions (`getInstallationTimeAsync()`, `getLastUpdateTimeAsync()` and the Android and iOS specific ones) are unavailable.
+
+### Keep awake (`keepAwake`)
+
+Implements [`expo-keep-awake`](https://docs.expo.dev/versions/latest/sdk/keep-awake/) (tracked version: 58.0) with [Electron's `powerSaveBlocker`](https://www.electronjs.org/docs/latest/api/power-save-blocker) (`prevent-display-sleep`), exported by the `react-native-electron/keep-awake` module.
+
+- `activateKeepAwakeAsync(tag?: string): Promise<void>` and `deactivateKeepAwake(tag?: string): Promise<void>`, with `ExpoKeepAwakeTag` as default tag (`activateKeepAwake()` is the deprecated alias).
+- `useKeepAwake(tag?: string, options?: KeepAwakeOptions): void`: keeps the display awake while the component is mounted.
+- `isAvailableAsync(): Promise<boolean>`: resolves to `true` if the window is attached with the `keepAwake` module.
+- `addListener()` is unavailable.
+
+Blockers are released when their window reloads, navigates to another page or is closed.
+
+### Localization (`localization`)
+
+Implements [`expo-localization`](https://docs.expo.dev/versions/latest/sdk/localization/) (tracked version: 58.0), exported by the `react-native-electron/localization` module.
+
+- `getLocales()`: one locale per language of `app.getPreferredSystemLanguages()`, the preferred one first. Locale fields are derived with the `Intl` APIs: `languageTag`, `languageCode`, `languageScriptCode`, `regionCode`, `languageRegionCode`, `textDirection`, `decimalSeparator`, `digitGroupingSeparator`, `measurementSystem` (`'us'` or `'metric'`) and `temperatureUnit` are set, the currency fields are `null`. `measurementSystem` and `temperatureUnit` are `null` for languages without a region.
+- `getCalendars()`: a single calendar for the preferred language, with `calendar`, `timeZone`, `uses24hourClock` and `firstWeekday` (1 is Sunday).
+- `useLocales()` and `useCalendars()`: same values, they do not update when the system settings change.
+
+If the window is not attached with the `localization` module, the locales are derived from `navigator.languages`.
+
+### Secure store (`secureStore`)
+
+Implements [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/securestore/) (tracked version: 58.0) with [Electron's `safeStorage`](https://www.electronjs.org/docs/latest/api/safe-storage), exported by the `react-native-electron/secure-store` module.
+
+- `getItemAsync(key: string, options?: SecureStoreOptions): Promise<string | null>`
+- `setItemAsync(key: string, value: string, options?: SecureStoreOptions): Promise<void>`
+- `deleteItemAsync(key: string, options?: SecureStoreOptions): Promise<void>`
+- `isAvailableAsync(): Promise<boolean>`: `false` if the window is not attached with the `secureStore` module, if encryption is not available, or on Linux if `safeStorage` falls back to a hardcoded password (`basic_text` backend).
+- `canUseBiometricAuthentication(): boolean`: returns `false`.
+- The keychain accessibility constants (`WHEN_UNLOCKED`...) are exported with the same values, and ignored.
+
+Values are encrypted in the main process and the encrypted values are stored in the renderer's `localStorage`, scoped by the `keychainService` option. Encryption uses `safeStorage`'s asynchronous APIs: when `getItemAsync()` reads a value encrypted with a key that has since been rotated, the value is encrypted again and replaced. Keys must only contain alphanumeric characters, `.`, `-` and `_`. Setting `requireAuthentication: true` rejects with an `ERR_UNAVAILABLE` error, the other options are ignored. The synchronous `getItem()` and `setItem()` functions are unavailable.
+
+On macOS, the encryption key is stored in the Keychain and tied to the app's code signature: values stored by an unsigned or ad-hoc signed build may not be readable after the app is signed differently, and macOS may prompt the user to allow access to the Keychain item.
+
+### Clipboard (`clipboard`)
+
+Implements [`expo-clipboard`](https://docs.expo.dev/versions/latest/sdk/clipboard/) (tracked version: 58.0) and the [`@react-native-clipboard/clipboard`](https://github.com/react-native-clipboard/clipboard) default export with [Electron's `clipboard` module](https://www.electronjs.org/docs/latest/api/clipboard), exported by the `react-native-electron/clipboard` module.
+
+- `getStringAsync(options?: GetStringOptions): Promise<string>`, `setStringAsync(text: string, options?: SetStringOptions): Promise<boolean>` and `hasStringAsync(): Promise<boolean>`. The `'html'` string format is supported: `setStringAsync()` then also writes the text without tags as plain text, and `getStringAsync()` returns the plain text if the clipboard has no HTML.
+- `getImageAsync(options: GetImageOptions): Promise<ClipboardImage | null>`: `data` is a PNG or JPEG data URL, `null` if the clipboard has no image. `jpegQuality` is between 0 and 1, defaulting to 1.
+- `setImageAsync(base64Image: string): Promise<void>`: accepts base64 PNG or JPEG data, with or without a data URL prefix.
+- `hasImageAsync(): Promise<boolean>`
+- `getString(): Promise<string>`, `setString(value: string): Promise<void>` and `hasString(): Promise<boolean>`, also available on the default export (`Clipboard`).
+- The URL functions (`getUrlAsync()`, `setUrlAsync()`, `hasUrlAsync()`) and clipboard listeners (`addClipboardListener()`, `removeClipboardListener()`) are unavailable, as well as the `ClipboardPasteButton` component, which is not exported.
 
 ## License
 

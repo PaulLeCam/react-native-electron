@@ -1,0 +1,18 @@
+import { vi } from 'vitest'
+
+import type { ModuleRegistry } from '../../src/main/attach.js'
+
+export function createRegistry(overrides: Partial<ModuleRegistry> = {}): ModuleRegistry {
+  return {
+    alert: vi.fn(),
+    appearance: vi.fn(),
+    application: vi.fn(),
+    appState: vi.fn(),
+    clipboard: vi.fn(),
+    keepAwake: vi.fn(),
+    linking: vi.fn(),
+    localization: vi.fn(),
+    secureStore: vi.fn(),
+    ...overrides,
+  }
+}

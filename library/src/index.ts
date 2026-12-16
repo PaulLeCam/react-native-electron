@@ -3,9 +3,7 @@ export {
   AccessibilityInfo,
   ActivityIndicator,
   Animated,
-  Appearance,
   AppRegistry,
-  AppState,
   BackHandler,
   Button,
   DeviceEventEmitter,
@@ -47,18 +45,19 @@ export {
   useAnimatedColor,
   useAnimatedValue,
   useAnimatedValueXY,
-  useAppState,
   useColorScheme,
   useWindowDimensions,
   Vibration,
   View,
   VirtualizedList,
 } from 'react-native-web'
-
-// react-native-electron APIs
 export * as Alert from './apis/Alert.js'
+// react-native-electron APIs
+export { Appearance } from './apis/Appearance.js'
+export { AppState, useAppState } from './apis/AppState.js'
 export * as Linking from './apis/Linking.js'
 export * as Platform from './apis/Platform.js'
+export type { AppStateStatus } from './types.js'
 
 // react-native APIs needed by some modules
 export const unstable_batchedUpdates = (callback: () => void): void => {

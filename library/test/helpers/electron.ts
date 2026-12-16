@@ -11,12 +11,16 @@ export function createFrame(url: string, parent: FakeFrame | null = null): FakeF
 export function createFakeWebContents(url = 'file:///app/index.html') {
   const emitter = new EventEmitter()
   const handlers = new Map<string, Listener>()
+  const syncListeners = new Map<string, Listener>()
   const sent: Array<[string, ...Array<unknown>]> = []
   const webContents = Object.assign(emitter, {
     handlers,
     sent,
     mainFrame: createFrame(url),
     ipc: {
+      on(channel: string, listener: Listener) {
+        syncListeners.set(channel, listener)
+      },
       handle(channel: string, listener: Listener) {
         if (handlers.has(channel)) {
           throw new Error(`Attempted to register a second handler for '${channel}'`)
@@ -26,6 +30,15 @@ export function createFakeWebContents(url = 'file:///app/index.html') {
     },
     send(channel: string, ...args: Array<unknown>) {
       sent.push([channel, ...args])
+    },
+    sendSync(channel: string, frame: FakeFrame | null, ...args: Array<unknown>): unknown {
+      const listener = syncListeners.get(channel)
+      const event: { sender: unknown; senderFrame: FakeFrame | null; returnValue?: unknown } = {
+        sender: webContents,
+        senderFrame: frame,
+      }
+      listener?.(event, ...args)
+      return event.returnValue
     },
     invoke(channel: string, frame: FakeFrame | null, ...args: Array<unknown>) {
       const handler = handlers.get(channel)

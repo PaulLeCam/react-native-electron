@@ -1,14 +1,33 @@
 ## Unreleased (v0.23.0)
 
+### Breaking changes
+
 - Updated React Native for Web dependency to v0.22, React v19 and Electron v45 are now required.
 - Removed `InteractionManager` and `Touchable` exports, removed from React Native for Web.
-- Added `InputAccessoryView`, `PlatformColor`, `useAnimatedColor`, `useAnimatedValue`, `useAnimatedValueXY` and `useAppState` exports.
+- Importing `react-native-electron/main` no longer registers handlers. Each window must be attached with `attach(webContents, { origins, modules })`, enabling the `alert`, `clipboard` and `linking` modules as needed. Calls are only accepted from the top-level frame of the attached window while it shows a page from the allowed origins.
 - `Linking.addEventListener()` now returns a subscription with a `remove()` method, `Linking.removeEventListener()` is removed, matching React Native.
-- **Breaking:** importing `react-native-electron/main` no longer registers handlers. Each window must be attached with `attach(webContents, { origins, modules })`, enabling the `alert`, `clipboard` and `linking` modules as needed. Calls are only accepted from the top-level frame of the attached window while it shows a page from the allowed origins.
-- Fixed `Linking.getInitialURL()` returning a Chromium switch instead of the URL in packaged apps, it now returns the last URL in the command line arguments. Added `getURLFromArgv()` to `react-native-electron/main` to do the same for `second-instance` events.
-- Calling a module that is not enabled for the window fails with an error whose `code` is `'ERR_UNAVAILABLE'`.
 - Library is now built with tsdown, output moved from `lib` to `dist` (package exports are unchanged).
-- Example app now uses TypeScript, Electron Forge and Vite.
+
+### New features
+
+- Added `InputAccessoryView`, `PlatformColor`, `useAnimatedColor`, `useAnimatedValue`, `useAnimatedValueXY` and `useAppState` exports, and the `AppStateStatus` type.
+- Added `handleDeepLinks(app)` to `react-native-electron/main`, forwarding macOS `open-url` and `second-instance` URLs to `Linking`. URLs received before the page has called `Linking.getInitialURL()` are returned by it, so `Linking.getInitialURL()` returns the URL that launched the app on macOS.
+- Added `getURLFromArgv()` to `react-native-electron/main`, returning the last URL in command line arguments, such as those of `second-instance` events.
+- Added the `appearance` module: `Appearance.setColorScheme()` also sets Electron's `nativeTheme.themeSource`, so native UI follows the color scheme (app-wide).
+- Added the `appState` module: `AppState` and `useAppState()` report `inactive` when the window is visible but not focused, and `background` when it is minimized or hidden.
+- `AppState` supports the `blur` and `focus` events.
+- Added the `react-native-electron/application` module, implementing `expo-application`'s `applicationName` and `nativeApplicationVersion`.
+- Added the `react-native-electron/localization` module, implementing `expo-localization`'s `getLocales()`, `getCalendars()`, `useLocales()` and `useCalendars()` from the system languages.
+- Added the `react-native-electron/keep-awake` module, implementing `expo-keep-awake` with Electron's `powerSaveBlocker`.
+- Added the `react-native-electron/secure-store` module, implementing `expo-secure-store` with Electron's `safeStorage`.
+- Added `expo-clipboard` functions to the `react-native-electron/clipboard` module, including images and HTML, and the `@react-native-clipboard/clipboard` default export.
+- `Alert.alert()` supports the `'cancel'` button style, pressed when the dialog is dismissed with Escape.
+- Calling a module that is not enabled for the window fails with an error whose `code` is `'ERR_UNAVAILABLE'`.
+- Example app now uses TypeScript, Electron Forge and Vite, and demonstrates each module, importing the Expo modules by their package names.
+
+### Bug fixes
+
+- Fixed `Linking.getInitialURL()` returning a Chromium switch instead of the URL in packaged apps, it now returns the last URL in the command line arguments.
 
 ## v0.22.0 (2025-07-30)
 

@@ -10,12 +10,13 @@ export function register({ handle }: ModuleContext): void {
     if (window == null) {
       return -1
     }
-    const { message, detail, buttons, type } = config as ShowAlertConfig
+    const { message, detail, buttons, type, cancelId } = config as ShowAlertConfig
     const { response } = await dialog.showMessageBox(window, {
       message: String(message),
       detail: detail == null ? undefined : String(detail),
       buttons: Array.isArray(buttons) ? buttons.map(String) : undefined,
       type,
+      cancelId: Number.isInteger(cancelId) ? cancelId : undefined,
     })
     return response
   })

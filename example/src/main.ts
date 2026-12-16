@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { app, BrowserWindow } from 'electron'
-import { attach, getURLFromArgv, sendOpenURL } from 'react-native-electron/main'
+import { attach, handleDeepLinks } from 'react-native-electron/main'
 
 let appWindow: BrowserWindow | null = null
 
@@ -16,7 +16,17 @@ const createWindow = () => {
 
   attach(appWindow.webContents, {
     origins: [MAIN_WINDOW_VITE_DEV_SERVER_URL ?? 'file://'],
-    modules: { alert: true, clipboard: true, linking: true },
+    modules: {
+      alert: true,
+      appearance: true,
+      application: true,
+      appState: true,
+      clipboard: true,
+      keepAwake: true,
+      linking: true,
+      localization: true,
+      secureStore: true,
+    },
   })
 
   appWindow.once('ready-to-show', () => {
@@ -35,14 +45,12 @@ const gotTheLock = app.requestSingleInstanceLock()
 if (!gotTheLock) {
   app.quit()
 } else {
-  app.on('second-instance', (_event, argv) => {
+  handleDeepLinks(app)
+
+  app.on('second-instance', () => {
     if (appWindow != null) {
       if (appWindow.isMinimized()) {
         appWindow.restore()
-      }
-      const url = getURLFromArgv(argv)
-      if (url != null) {
-        sendOpenURL(url)
       }
       appWindow.focus()
     }

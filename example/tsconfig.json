@@ -8,7 +8,14 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["node", "react-native-web/types"]
+    "types": ["node", "react-native-web/types"],
+    "paths": {
+      "expo-application": ["./node_modules/react-native-electron/dist/application.d.ts"],
+      "expo-clipboard": ["./node_modules/react-native-electron/dist/clipboard.d.ts"],
+      "expo-keep-awake": ["./node_modules/react-native-electron/dist/keep-awake.d.ts"],
+      "expo-localization": ["./node_modules/react-native-electron/dist/localization.d.ts"],
+      "expo-secure-store": ["./node_modules/react-native-electron/dist/secure-store.d.ts"]
+    }
   },
   "include": ["src", "*.mts"]
 }

@@ -1,5 +1,24 @@
-export type ModuleName = 'alert' | 'clipboard' | 'linking'
+export type ModuleName =
+  | 'alert'
+  | 'appearance'
+  | 'application'
+  | 'appState'
+  | 'clipboard'
+  | 'keepAwake'
+  | 'linking'
+  | 'localization'
+  | 'secureStore'
 
 export function channel(module: ModuleName, method: string): string {
   return `rne:${module}:${method}`
 }
+
+/**
+ * Channels of synchronous messages: a synchronous message without any main process listener
+ * blocks the renderer, so `attach()` installs a fallback replying `null` to windows not attached
+ * with the module
+ */
+export const SYNC_CHANNELS: ReadonlyArray<string> = [
+  channel('application', 'constants'),
+  channel('localization', 'systemLanguages'),
+]

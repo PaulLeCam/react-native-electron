@@ -14,8 +14,9 @@
   "homepage": "https://github.com/PaulLeCam/react-native-electron#readme",
   "scripts": {
     "lint": "biome check --write",
-    "build": "cd library && pnpm run build",
-    "start": "cd example && pnpm start"
+    "build": "pnpm --filter react-native-electron run build",
+    "test": "pnpm --filter react-native-electron run test",
+    "start": "pnpm --filter example run start"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

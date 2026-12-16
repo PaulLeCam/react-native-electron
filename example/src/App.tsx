@@ -1,206 +1,261 @@
-import { type ReactNode, StrictMode, useEffect, useState } from 'react'
+import { type ReactNode, StrictMode, useCallback, useState } from 'react'
 import {
-  Alert,
-  Linking,
-  Platform,
+  Appearance,
+  type AppStateStatus,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
-  useColorScheme,
+  useAppState,
   View,
 } from 'react-native-electron'
-import * as Clipboard from 'react-native-electron/clipboard'
 
-const WEBSITES = {
-  'React Native': 'https://reactnative.dev/docs/getting-started',
-  'React Native for Web': 'https://reactnativeweb.dev',
-  Electron: 'https://electronjs.org/docs/',
-} as const
+import { AboutPanel } from './panels/About'
+import { ClipboardPanel } from './panels/ClipboardPanel'
+import { DialogsPanel } from './panels/Dialogs'
+import { KeepAwakePanel, KeepDisplayAwake } from './panels/KeepAwake'
+import { LanguagePanel } from './panels/Language'
+import { LinksPanel, useDeepLinkedWebsite, type Website } from './panels/Links'
+import { SecureStoragePanel } from './panels/SecureStorage'
+import { usePalette } from './theme'
 
-type Website = keyof typeof WEBSITES
+type Section =
+  'links' | 'clipboard' | 'dialogs' | 'secureStorage' | 'keepAwake' | 'language' | 'about'
 
-const GREY_LIGHT = '#EEEEEE'
-const GREY_DARK = '#333333'
+const SECTIONS: Array<{ id: Section; label: string }> = [
+  { id: 'links', label: 'Links' },
+  { id: 'clipboard', label: 'Clipboard' },
+  { id: 'dialogs', label: 'Dialogs' },
+  { id: 'secureStorage', label: 'Secure storage' },
+  { id: 'keepAwake', label: 'Keep awake' },
+  { id: 'language', label: 'Language & region' },
+  { id: 'about', label: 'About' },
+]
+
+type SchemeChoice = 'light' | 'dark' | 'system'
+
+const SCHEME_CHOICES: Array<{ id: SchemeChoice; label: string }> = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'System' },
+]
+
+const APP_STATE_LABELS: Record<AppStateStatus, string> = {
+  active: 'Window focused',
+  inactive: 'Window not focused',
+  background: 'Window hidden or minimized',
+}
 
 const styles = StyleSheet.create({
-  layout: {
+  window: {
     flex: 1,
-    flexDirection: 'column',
-  },
-  layoutDark: {
-    backgroundColor: GREY_DARK,
-  },
-  titleView: {
-    padding: 20,
-    paddingBottom: 0,
-  },
-  titleText: {
-    fontSize: 32,
-    textAlign: 'center',
-  },
-  titleTextDark: {
-    color: GREY_LIGHT,
-  },
-  subtitleView: {
-    padding: 10,
-    paddingBottom: 20,
-  },
-  subtitleText: {
-    fontSize: 24,
-    textAlign: 'center',
-  },
-  subtitleTextDark: {
-    color: GREY_LIGHT,
-  },
-  navBar: {
-    backgroundColor: GREY_LIGHT,
     flexDirection: 'row',
   },
-  navBarTab: {
-    backgroundColor: GREY_LIGHT,
-    borderColor: GREY_LIGHT,
-    borderWidth: 7,
-    padding: 3,
+  sidebar: {
+    borderRightWidth: 1,
+    gap: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 16,
+    width: 210,
   },
-  navBarTabActive: {
-    borderBottomColor: GREY_DARK,
+  appName: {
+    fontSize: 13,
+    fontWeight: '600',
+    paddingBottom: 14,
+    paddingHorizontal: 10,
   },
-  uriBar: {
-    backgroundColor: GREY_DARK,
-    flexDirection: 'row',
+  sidebarItem: {
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
-  uriValueView: {
+  sidebarText: {
+    fontSize: 14,
+  },
+  main: {
     flex: 1,
-    padding: 10,
   },
-  uriText: {
-    color: 'white',
+  toolbar: {
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 32,
+    paddingVertical: 12,
   },
-  uriTouchable: {
-    padding: 10,
+  status: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
   },
-  webView: {
-    height: 400,
+  statusDot: {
+    borderRadius: 4,
+    height: 8,
+    width: 8,
+  },
+  statusText: {
+    fontSize: 13,
+  },
+  segmented: {
+    borderRadius: 7,
+    flexDirection: 'row',
+    padding: 2,
+  },
+  segment: {
+    borderRadius: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  segmentText: {
+    fontSize: 13,
   },
 })
 
-function getWebsite(nameOrURI: string | null): Website | undefined {
-  for (const [name, uri] of Object.entries(WEBSITES)) {
-    if (name === nameOrURI || uri === nameOrURI) {
-      return name as Website
-    }
-  }
-}
-
-function NavBar({
-  active,
+function Sidebar({
+  section,
   onSelect,
 }: {
-  active: Website | null
-  onSelect: (website: Website) => void
+  section: Section
+  onSelect: (section: Section) => void
 }) {
-  const tabs = (Object.keys(WEBSITES) as Array<Website>).map((website) => (
-    <Pressable
-      key={website}
-      onPress={() => {
-        onSelect(website)
-      }}>
-      <View style={[styles.navBarTab, active === website && styles.navBarTabActive]}>
-        <Text>{website}</Text>
-      </View>
-    </Pressable>
-  ))
-
-  return <View style={styles.navBar}>{tabs}</View>
-}
-
-function UriBar({ uri }: { uri: string }) {
+  const palette = usePalette()
   return (
-    <View style={styles.uriBar}>
-      <View style={styles.uriValueView}>
-        <Text numberOfLines={1} style={styles.uriText}>
-          {uri}
-        </Text>
-      </View>
-      <TouchableOpacity
-        onPress={() => {
-          Clipboard.setString(uri)
-          Alert.alert('Copy to clipboard', `Copied URI to clipboard: ${uri}`)
-        }}
-        style={styles.uriTouchable}>
-        <Text style={styles.uriText}>Copy to clipboard</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        onPress={() => {
-          Linking.openURL(uri)
-        }}
-        style={styles.uriTouchable}>
-        <Text style={styles.uriText}>Open in browser</Text>
-      </TouchableOpacity>
+    <View
+      role="navigation"
+      style={[
+        styles.sidebar,
+        { backgroundColor: palette.sidebar, borderRightColor: palette.border },
+      ]}>
+      <Text style={[styles.appName, { color: palette.secondary }]}>React Native Electron</Text>
+      {SECTIONS.map(({ id, label }) => {
+        const selected = id === section
+        return (
+          <Pressable
+            aria-current={selected ? 'page' : undefined}
+            key={id}
+            onPress={() => {
+              onSelect(id)
+            }}
+            style={({ hovered, focused }) => [
+              styles.sidebarItem,
+              focused && { outlineColor: palette.accent, outlineStyle: 'solid', outlineWidth: 2 },
+              selected
+                ? { backgroundColor: palette.selected }
+                : hovered && { backgroundColor: palette.hover },
+            ]}>
+            <Text
+              style={[
+                styles.sidebarText,
+                { color: palette.text, fontWeight: selected ? '600' : '400' },
+              ]}>
+              {label}
+            </Text>
+          </Pressable>
+        )
+      })}
     </View>
   )
 }
 
-function SelectUriBar() {
+/** Sets the color scheme of the whole app, including native dialogs and menus */
+function AppearanceControl() {
+  const palette = usePalette()
+  const [choice, setChoice] = useState<SchemeChoice>('system')
   return (
-    <View style={styles.uriBar}>
-      <View style={styles.uriValueView}>
-        <Text numberOfLines={1} style={styles.uriText}>
-          Select one of the projects above to load its documentation
-        </Text>
-      </View>
+    <View
+      aria-label="Appearance"
+      role="radiogroup"
+      style={[styles.segmented, { backgroundColor: palette.hover }]}>
+      {SCHEME_CHOICES.map(({ id, label }) => {
+        const checked = id === choice
+        return (
+          <Pressable
+            aria-checked={checked}
+            key={id}
+            onPress={() => {
+              setChoice(id)
+              Appearance.setColorScheme(id === 'system' ? 'unspecified' : id)
+            }}
+            role="radio"
+            style={[styles.segment, checked && { backgroundColor: palette.surface }]}>
+            <Text
+              style={[styles.segmentText, { color: checked ? palette.text : palette.secondary }]}>
+              {label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+function WindowStatus() {
+  const palette = usePalette()
+  const appState = useAppState()
+  return (
+    <View style={styles.status}>
+      <View
+        style={[
+          styles.statusDot,
+          { backgroundColor: appState === 'active' ? palette.positive : palette.border },
+        ]}
+      />
+      <Text style={[styles.statusText, { color: palette.secondary }]}>
+        {APP_STATE_LABELS[appState]}
+      </Text>
     </View>
   )
 }
 
 export default function App() {
-  const isDark = useColorScheme() === 'dark'
-  const [website, setWebSite] = useState<Website | null>(null)
+  const palette = usePalette()
+  const [section, setSection] = useState<Section>('links')
+  const [website, setWebsite] = useState<Website>('React Native')
+  const [keepAwake, setKeepAwake] = useState(false)
 
-  useEffect(() => {
-    const handler = (e: { url: string }) => {
-      const match = getWebsite(e.url)
-      if (match != null) {
-        setWebSite(match)
-      }
-    }
-    const subscription = Linking.addEventListener('url', handler)
-
-    Linking.getInitialURL().then((url) => {
-      const match = getWebsite(url)
-      if (match != null) {
-        setWebSite(match)
-      }
-    })
-
-    return () => {
-      subscription.remove()
-    }
+  const onDeepLink = useCallback((linked: Website) => {
+    setWebsite(linked)
+    setSection('links')
   }, [])
+  useDeepLinkedWebsite(onDeepLink)
 
-  let uriBar: ReactNode
-  if (website) {
-    uriBar = <UriBar uri={WEBSITES[website]} />
-  } else {
-    uriBar = <SelectUriBar />
+  let panel: ReactNode
+  switch (section) {
+    case 'links':
+      panel = <LinksPanel onSelect={setWebsite} website={website} />
+      break
+    case 'clipboard':
+      panel = <ClipboardPanel />
+      break
+    case 'dialogs':
+      panel = <DialogsPanel />
+      break
+    case 'secureStorage':
+      panel = <SecureStoragePanel />
+      break
+    case 'keepAwake':
+      panel = <KeepAwakePanel enabled={keepAwake} onChange={setKeepAwake} />
+      break
+    case 'language':
+      panel = <LanguagePanel />
+      break
+    case 'about':
+      panel = <AboutPanel />
+      break
   }
 
   return (
     <StrictMode>
-      <View style={[styles.layout, isDark && styles.layoutDark]}>
-        <View style={styles.titleView}>
-          <Text style={[styles.titleText, isDark && styles.titleTextDark]}>
-            React Native Electron
-          </Text>
+      {keepAwake ? <KeepDisplayAwake /> : null}
+      <View style={[styles.window, { backgroundColor: palette.surface }]}>
+        <Sidebar onSelect={setSection} section={section} />
+        <View role="main" style={styles.main}>
+          <View style={[styles.toolbar, { borderBottomColor: palette.border }]}>
+            <WindowStatus />
+            <AppearanceControl />
+          </View>
+          <ScrollView>{panel}</ScrollView>
         </View>
-        <View style={styles.subtitleView}>
-          <Text style={[styles.subtitleText, isDark && styles.subtitleTextDark]}>
-            Electron extensions to React Native for Web on {Platform.nativeOS}
-          </Text>
-        </View>
-        <NavBar active={website} onSelect={setWebSite} />
-        {uriBar}
       </View>
     </StrictMode>
   )

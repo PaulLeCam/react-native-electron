@@ -7,7 +7,9 @@ const { createAttach } = await import('../../src/main/attach.js')
 const { register, sendOpenURL } = await import('../../src/main/modules/linking.js')
 const { createFakeWebContents } = await import('../helpers/electron.js')
 
-const attach = createAttach({ alert: vi.fn(), clipboard: vi.fn(), linking: register })
+const { createRegistry } = await import('../helpers/registry.js')
+
+const attach = createAttach(createRegistry({ linking: register }))
 
 function asWebContents(fake: ReturnType<typeof createFakeWebContents>): WebContents {
   return fake as unknown as WebContents

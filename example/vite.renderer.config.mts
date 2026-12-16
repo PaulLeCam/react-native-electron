@@ -4,8 +4,16 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    // App code imports react-native-electron directly, the alias covers third-party React Native libraries
-    alias: [{ find: /^react-native$/, replacement: 'react-native-electron' }],
+    alias: [
+      // App code imports react-native-electron directly, the alias covers third-party React Native libraries
+      { find: /^react-native$/, replacement: 'react-native-electron' },
+      // Expo modules implemented by react-native-electron, imported by their Expo name
+      { find: /^expo-application$/, replacement: 'react-native-electron/application' },
+      { find: /^expo-clipboard$/, replacement: 'react-native-electron/clipboard' },
+      { find: /^expo-keep-awake$/, replacement: 'react-native-electron/keep-awake' },
+      { find: /^expo-localization$/, replacement: 'react-native-electron/localization' },
+      { find: /^expo-secure-store$/, replacement: 'react-native-electron/secure-store' },
+    ],
     // Forge enables this by default, which breaks resolving dependencies of pnpm-linked packages
     preserveSymlinks: false,
   },

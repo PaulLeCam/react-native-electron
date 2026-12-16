@@ -3,13 +3,13 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { createAttach, type ModuleRegistry } from '../src/main/attach.js'
 import { createFakeWebContents, createFrame } from './helpers/electron.js'
+import { createRegistry as createBaseRegistry } from './helpers/registry.js'
 
 function createRegistry(): ModuleRegistry {
-  return {
+  return createBaseRegistry({
     alert: vi.fn(({ handle }) => handle('rne:alert:show', () => 0)),
     clipboard: vi.fn(({ handle }) => handle('rne:clipboard:getText', () => 'text')),
-    linking: vi.fn(),
-  }
+  })
 }
 
 function asWebContents(fake: ReturnType<typeof createFakeWebContents>): WebContents {

@@ -1,12 +1,34 @@
+import { ipcMain } from 'electron'
+
 import { type AttachFunction, createAttach } from './main/attach.js'
 import { register as alert } from './main/modules/alert.js'
+import { register as appearance } from './main/modules/appearance.js'
+import { register as application } from './main/modules/application.js'
+import { register as appState } from './main/modules/appState.js'
 import { register as clipboard } from './main/modules/clipboard.js'
+import { register as keepAwake } from './main/modules/keepAwake.js'
 import { register as linking } from './main/modules/linking.js'
+import { register as localization } from './main/modules/localization.js'
+import { register as secureStore } from './main/modules/secureStore.js'
 
 export { getURLFromArgv } from './main/argv.js'
 export type { AttachFunction, AttachOptions } from './main/attach.js'
+export { handleDeepLinks } from './main/deepLinks.js'
 export { sendOpenURL } from './main/modules/linking.js'
 export type { Origins } from './main/origins.js'
 export type { ModuleName } from './shared/channels.js'
 
-export const attach: AttachFunction = createAttach({ alert, clipboard, linking })
+export const attach: AttachFunction = createAttach(
+  {
+    alert,
+    appearance,
+    application,
+    appState,
+    clipboard,
+    keepAwake,
+    linking,
+    localization,
+    secureStore,
+  },
+  { ipcMain },
+)
