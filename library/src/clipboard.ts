@@ -1,9 +1,11 @@
+import { callRemote } from './renderer/remote.js'
+
 const remote = window.ReactNativeElectron
 
-export async function getString(): Promise<string> {
-  return await remote.getClipboardText()
+export function getString(): Promise<string> {
+  return callRemote('clipboard', 'getString', () => remote.clipboard.getText())
 }
 
-export async function setString(value: string): Promise<void> {
-  await remote.setClipboardText(value)
+export function setString(value: string): Promise<void> {
+  return callRemote('clipboard', 'setString', () => remote.clipboard.setText(value))
 }

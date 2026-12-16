@@ -67,6 +67,6 @@ export const unstable_batchedUpdates = (callback: () => void): void => {
 
 if (window.ReactNativeElectron == null) {
   console.warn(
-    'Could not access React Native Electron APIs, make sure the "react-native-electron/preload.js" script is preloaded in this window.',
+    'Could not access React Native Electron APIs, make sure the "react-native-electron/preload" script is preloaded in this window.',
   )
 }

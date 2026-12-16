@@ -24,10 +24,10 @@ TypeScript types require `@types/react` v19 and `react-native` v0.88+ (can be a 
 
 ## Electron setup
 
-In order for the APIs exposed by `react-native-electron` to be accessible in Electron's render process, the following setup must be applied:
+In order for the APIs exposed by `react-native-electron` to be accessible in Electron's renderer process, the following setup must be applied:
 
-- The `react-native-electron/main` module must be imported in the main process
-- `BrowserWindow` instances must be created with a `preload` script importing `react-native-electron/preload`. As this module is ESM and Electron loads sandboxed preload scripts as CommonJS, the preload script should be bundled, for example using Electron Forge's Vite plugin with a `preload` build target:
+- `BrowserWindow` instances must be created with a `preload` script importing `react-native-electron/preload`. As this module is ESM and Electron loads sandboxed preload scripts as CommonJS, the preload script should be bundled, for example using Electron Forge's Vite plugin with a `preload` build target.
+- Each window using the APIs must be attached in the main process with `attach()`, enabling only the modules it needs, for the origins it is expected to load.
 
 ```js
 // src/preload.js
@@ -36,9 +36,45 @@ import 'react-native-electron/preload'
 
 ```js
 // src/main.js
-webPreferences: {
-  preload: path.join(__dirname, 'preload.cjs'),
-},
+import { attach } from 'react-native-electron/main'
+
+const window = new BrowserWindow({
+  webPreferences: {
+    preload: path.join(__dirname, 'preload.cjs'),
+  },
+})
+
+attach(window.webContents, {
+  // Vite dev server URL in development, packaged files in production
+  origins: [MAIN_WINDOW_VITE_DEV_SERVER_URL ?? 'file://'],
+  modules: { alert: true, clipboard: true, linking: true },
+})
+```
+
+### `attach(webContents, options)`
+
+Registers the main process handlers of the enabled modules for the given `webContents` only. Calls from windows that are not attached, or to modules that are not enabled, fail with an error whose `code` is `'ERR_UNAVAILABLE'`, while `Linking` `url` event listeners never get called. A `webContents` can only be attached once.
+
+- `modules`: the modules to enable, any of `alert`, `clipboard` and `linking`, set to `true`.
+- `origins` (required): array of URLs whose origin may call the enabled modules, or `'*'` to allow any origin. Origins are compared as `protocol//host`, so `http://localhost:5173/index.html` matches `http://localhost:5173`, and any `file:` URL matches `file://`. Use the dev server URL provided by your tooling rather than a hard-coded port.
+
+Calls are only accepted from the top-level frame of the window, and only while it shows a page from an allowed origin: if the window navigates to another origin, calls are rejected.
+
+### `sendOpenURL(url)`
+
+Sends the URL to the `Linking` `url` event listeners of the windows attached with the `linking` module, for example from the `second-instance` or `open-url` app events.
+
+### `getURLFromArgv(argv)`
+
+Returns the last URL in the given command line arguments, ignoring the executable, app path, file paths and Chromium switches, or `null` if there is none. Useful to get the URL from the `argv` of the `second-instance` app event.
+
+```js
+app.on('second-instance', (_event, argv) => {
+  const url = getURLFromArgv(argv)
+  if (url != null) {
+    sendOpenURL(url)
+  }
+})
 ```
 
 ## Example
@@ -59,14 +95,16 @@ These APIs mostly match React Native APIs, possibly with additional exports or o
 
 [React Native's Alert](https://reactnative.dev/docs/alert.html) implementation using [Electron's dialog](https://www.electronjs.org/docs/api/dialog/)
 
-```js
+```ts
 Alert.alert(
   title: string,
-  message: ?string,
-  buttons: ?Array<{text: string, onPress?: () => void}> = [],
-  type: ?('none' | 'info' | 'error' | 'question' | 'warning') = 'none'
+  message?: string,
+  buttons?: Array<{ text: string; onPress?: () => void }>,
+  type?: 'none' | 'info' | 'error' | 'question' | 'warning',
 ): void
 ```
+
+`buttons` defaults to `[]` and `type` to `'none'`.
 
 ### Linking
 
@@ -76,9 +114,9 @@ Alert.alert(
 
 `Linking.addEventListener(type: 'url', handler: (event: { url: string }) => void): { remove(): void }`
 
-`Linking.canOpenURL(): Promise<true>`: always resolves to `true`
+`Linking.canOpenURL(url: string): Promise<boolean>`: always resolves to `true`
 
-`Linking.getInitialURL(): Promise<?string>`: resolves with the `process.argv[1]` value, expecting the app to be opened by a command such as `myapp myapp://test`
+`Linking.getInitialURL(): Promise<string | null>`: resolves with the last URL in the process' command line arguments (see `getURLFromArgv()`), expecting the app to be opened by a command such as `myapp myapp://test`
 
 ### Platform
 
@@ -86,20 +124,22 @@ Alert.alert(
 
 `Platform.isElectron: boolean`
 
-`Platform.OS: string`
+`Platform.OS: 'web'`
 
 `Platform.nativeOS: string`
 
 ```ts
-Platform.select(
-  win32?: any,
-  linux?: any,
-  darwin?: any,
-  electron?: any,
-  web?: any,
-  default?: any
-): any
+Platform.select(selection: {
+  win32?: unknown
+  linux?: unknown
+  darwin?: unknown
+  electron?: unknown
+  web?: unknown
+  default?: unknown
+}): unknown
 ```
+
+Returns the value for the current OS (`win32`, `linux` or `darwin`) if present, otherwise `electron`, then `web`, then `default`.
 
 ## Additional APIs
 

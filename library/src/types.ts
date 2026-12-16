@@ -1,5 +1,3 @@
-export type Listener = (..._args: Array<unknown>) => void
-
 export type AlertType = 'none' | 'info' | 'error' | 'question' | 'warning'
 
 export type ShowAlertConfig = {
@@ -19,14 +17,17 @@ export type PlatformSelection = {
 }
 
 export type ReactNativeElectron = {
-  appOpenURL: {
-    addListener(listener: Listener): void
-    removeListener(listener: Listener): void
-  }
-  getInitialURL(): Promise<string | null>
-  openURL(url: string): Promise<void>
-  getClipboardText(): Promise<string>
-  setClipboardText(text: string): Promise<void>
-  showAlert(config: ShowAlertConfig): Promise<number>
   platform: string
+  alert: {
+    show(config: ShowAlertConfig): Promise<number>
+  }
+  clipboard: {
+    getText(): Promise<string>
+    setText(text: string): Promise<void>
+  }
+  linking: {
+    addURLListener(listener: (url: string) => void): () => void
+    getInitialURL(): Promise<string | null>
+    openURL(url: string): Promise<void>
+  }
 }

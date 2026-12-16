@@ -1,3 +1,4 @@
+import { callRemote } from '../renderer/remote.js'
 import type { AlertType } from '../types.js'
 
 const remote = window.ReactNativeElectron
@@ -13,17 +14,14 @@ export const alert = (
   buttons: AlertButton[] = [],
   type: AlertType = 'none',
 ): void => {
-  void remote
-    .showAlert({
+  void callRemote('alert', 'alert', () =>
+    remote.alert.show({
       type,
       buttons: buttons.map((b) => b.text),
       message: title,
       detail: message,
-    })
-    .then((response: number) => {
-      const button = buttons[response]
-      if (button?.onPress) {
-        button.onPress()
-      }
-    })
+    }),
+  ).then((response) => {
+    buttons[response]?.onPress?.()
+  })
 }

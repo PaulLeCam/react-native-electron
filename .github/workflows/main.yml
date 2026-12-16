@@ -34,8 +34,8 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      - name: Check types
-        run: pnpm --filter react-native-electron run test:types
+      - name: Test library
+        run: pnpm --filter react-native-electron run test
 
       - name: Check example types
         run: pnpm --filter example run typecheck

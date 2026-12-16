@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "isolatedDeclarations": false,
+    "noEmit": true
+  },
+  "include": ["**/*.ts", "../src", "../renderer.d.ts"]
+}

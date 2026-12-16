@@ -37,8 +37,9 @@
   },
   "scripts": {
     "build": "tsdown",
-    "test:types": "tsc --noEmit",
-    "test": "pnpm run test:types",
+    "test:types": "tsc --noEmit && tsc -p test/tsconfig.json",
+    "test:unit": "vitest run",
+    "test": "pnpm run test:types && pnpm run test:unit",
     "prepublishOnly": "pnpm run build"
   },
   "peerDependencies": {
@@ -53,6 +54,7 @@
     "react-dom": "^19.3.0",
     "react-native": "^0.88.0",
     "react-native-web": "^0.22.0",
-    "tsdown": "^0.23.10"
+    "tsdown": "^0.23.10",
+    "vitest": "^5.1.2"
   }
 }

@@ -4,6 +4,9 @@
 - Removed `InteractionManager` and `Touchable` exports, removed from React Native for Web.
 - Added `InputAccessoryView`, `PlatformColor`, `useAnimatedColor`, `useAnimatedValue`, `useAnimatedValueXY` and `useAppState` exports.
 - `Linking.addEventListener()` now returns a subscription with a `remove()` method, `Linking.removeEventListener()` is removed, matching React Native.
+- **Breaking:** importing `react-native-electron/main` no longer registers handlers. Each window must be attached with `attach(webContents, { origins, modules })`, enabling the `alert`, `clipboard` and `linking` modules as needed. Calls are only accepted from the top-level frame of the attached window while it shows a page from the allowed origins.
+- Fixed `Linking.getInitialURL()` returning a Chromium switch instead of the URL in packaged apps, it now returns the last URL in the command line arguments. Added `getURLFromArgv()` to `react-native-electron/main` to do the same for `second-instance` events.
+- Calling a module that is not enabled for the window fails with an error whose `code` is `'ERR_UNAVAILABLE'`.
 - Library is now built with tsdown, output moved from `lib` to `dist` (package exports are unchanged).
 - Example app now uses TypeScript, Electron Forge and Vite.
 

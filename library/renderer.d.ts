@@ -1,4 +1,4 @@
-import type { ReactNativeElectron } from './src/types'
+import type { ReactNativeElectron } from './src/types.js'
 
 declare global {
   interface Window {

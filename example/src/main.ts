@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { app, BrowserWindow } from 'electron'
-import { sendOpenURL } from 'react-native-electron/main'
+import { attach, getURLFromArgv, sendOpenURL } from 'react-native-electron/main'
 
 let appWindow: BrowserWindow | null = null
 
@@ -12,6 +12,11 @@ const createWindow = () => {
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
     },
+  })
+
+  attach(appWindow.webContents, {
+    origins: [MAIN_WINDOW_VITE_DEV_SERVER_URL ?? 'file://'],
+    modules: { alert: true, clipboard: true, linking: true },
   })
 
   appWindow.once('ready-to-show', () => {
@@ -35,8 +40,9 @@ if (!gotTheLock) {
       if (appWindow.isMinimized()) {
         appWindow.restore()
       }
-      if (typeof argv[1] === 'string') {
-        sendOpenURL(argv[1])
+      const url = getURLFromArgv(argv)
+      if (url != null) {
+        sendOpenURL(url)
       }
       appWindow.focus()
     }
