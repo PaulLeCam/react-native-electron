@@ -271,7 +271,7 @@ Implements a subset of [`expo-notifications`](https://docs.expo.dev/versions/lat
 
 A notification belongs to the window that scheduled it: its events are only sent to this window, the functions listing, cancelling and dismissing all notifications only act on this window's notifications, and its scheduled notifications are cancelled when the window is closed. An identifier used by another window rejects.
 
-On macOS, notifications are only shown by signed apps whose code signature matches the bundle identifier: unsigned development builds may not show them.
+On macOS, notifications are only shown by signed apps whose code signature matches the bundle identifier: unsigned and ad-hoc signed builds do not show them. An Apple Development identity is enough for local testing.
 
 ### Print (`print`)
 
