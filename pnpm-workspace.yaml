@@ -2,9 +2,6 @@ packages:
   - example
   - library
 
-allowBuilds:
-  "@swc/core": true
-
 # Electron Forge refuses to run with pnpm unless a hoist pattern is set. The Vite plugin
 # bundles the app, so the pattern only satisfies that check (it was pnpm's default before).
 hoistPattern:

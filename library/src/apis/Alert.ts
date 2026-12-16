@@ -12,7 +12,7 @@ export const alert = (
   message?: string,
   buttons: AlertButton[] = [],
   type: AlertType = 'none',
-) => {
+): void => {
   void remote
     .showAlert({
       type,

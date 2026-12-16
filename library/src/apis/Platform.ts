@@ -6,7 +6,7 @@ export const isElectron = true
 
 export const OS = 'web'
 
-export const nativeOS = remote.platform
+export const nativeOS: string = remote.platform
 
 export const select = (selection: PlatformSelection): unknown => {
   if (remote && remote.platform in selection) {

@@ -25,7 +25,7 @@ ipcMain.handle('react-native-set-clipboard-text', async (_event, text: string) =
 
 const appOpenURLTargets = new WeakSet<WebContents>()
 
-export function sendOpenURL(url: string) {
+export function sendOpenURL(url: string): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (appOpenURLTargets.has(window.webContents)) {
       window.webContents.send('react-native-app-open-url', url)

@@ -19,9 +19,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "@swc/cli": "0.8.2",
-    "@swc/core": "^1.16.31",
-    "del-cli": "^8.0.1",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }

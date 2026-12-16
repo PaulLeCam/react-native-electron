@@ -4,6 +4,7 @@
 - Removed `InteractionManager` and `Touchable` exports, removed from React Native for Web.
 - Added `InputAccessoryView`, `PlatformColor`, `useAnimatedColor`, `useAnimatedValue`, `useAnimatedValueXY` and `useAppState` exports.
 - `Linking.addEventListener()` now returns a subscription with a `remove()` method, `Linking.removeEventListener()` is removed, matching React Native.
+- Library is now built with tsdown, output moved from `lib` to `dist` (package exports are unchanged).
 - Example app now uses TypeScript, Electron Forge and Vite.
 
 ## v0.22.0 (2025-07-30)

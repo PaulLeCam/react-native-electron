@@ -61,7 +61,7 @@ export * as Linking from './apis/Linking.js'
 export * as Platform from './apis/Platform.js'
 
 // react-native APIs needed by some modules
-export const unstable_batchedUpdates = (callback: () => void) => {
+export const unstable_batchedUpdates = (callback: () => void): void => {
   callback()
 }
 
