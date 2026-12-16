@@ -30,6 +30,93 @@ export type ApplicationConstants = {
   nativeApplicationVersion: string
 }
 
+export type DeviceConstants = {
+  osName: string
+  osVersion: string
+  osBuildId: string
+  deviceName: string
+  totalMemory: number
+  supportedCpuArchitectures: Array<string>
+  brand: string | null
+  manufacturer: string | null
+}
+
+export type PageMargins = {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+
+export type PrintRequest = {
+  html?: string
+  uri?: string
+  width?: number
+  height?: number
+  orientation?: 'portrait' | 'landscape'
+  margins?: PageMargins
+}
+
+export type PrintToFileRequest = {
+  html?: string
+  width?: number
+  height?: number
+  margins?: PageMargins
+  base64?: boolean
+}
+
+export type FilePrintResult = {
+  uri: string
+  numberOfPages: number
+  base64?: string
+}
+
+export type NotificationContentInput = {
+  title?: string | null
+  subtitle?: string | null
+  body?: string | null
+  data?: Record<string, unknown>
+  sound?: unknown
+}
+
+/** A trigger crossing IPC: dates are epoch milliseconds */
+export type NotificationTriggerRequest =
+  | null
+  | { type: 'timeInterval'; seconds: number; repeats?: boolean }
+  | { type: 'date'; date: number }
+
+export type NotificationRequestRecord = {
+  identifier: string
+  content: NotificationContentInput
+  trigger: NotificationTriggerRequest
+}
+
+export type NotificationRecord = {
+  /** Epoch milliseconds */
+  date: number
+  request: NotificationRequestRecord
+}
+
+export type NotificationResponseRecord = {
+  notification: NotificationRecord
+  actionIdentifier: 'expo.modules.notifications.actions.DEFAULT'
+}
+
+export type NotificationBehaviorRecord = {
+  shouldShowAlert?: boolean
+  shouldShowBanner?: boolean
+  shouldShowList?: boolean
+  shouldPlaySound?: boolean
+  shouldSetBadge?: boolean
+}
+
+export type NotificationEvents = {
+  received: [record: NotificationRecord]
+  response: [response: NotificationResponseRecord]
+  handle: [requestId: string, record: NotificationRecord]
+  handleError: [identifier: string]
+}
+
 export type ThemeSource = 'light' | 'dark' | 'system'
 
 export type PlatformSelection = {
@@ -51,6 +138,44 @@ export type ReactNativeElectron = {
   }
   application: {
     getConstants(): SyncReply<ApplicationConstants> | undefined
+  }
+  device: {
+    getConstants(): SyncReply<DeviceConstants> | undefined
+    getUptime(): Promise<number>
+  }
+  notifications: {
+    schedule(request: {
+      identifier?: string
+      content: NotificationContentInput
+      trigger: unknown
+    }): Promise<string>
+    cancelScheduled(identifier: string): Promise<void>
+    cancelAllScheduled(): Promise<void>
+    getAllScheduled(): Promise<Array<NotificationRequestRecord>>
+    getPresented(): Promise<Array<NotificationRecord>>
+    dismiss(identifier: string): Promise<void>
+    dismissAll(): Promise<void>
+    isSupported(): Promise<boolean>
+    getBadgeCount(): Promise<number>
+    setBadgeCount(count: number): Promise<boolean>
+    getLastResponse(): Promise<NotificationResponseRecord | null>
+    getLastResponseSync(): SyncReply<NotificationResponseRecord | null> | undefined
+    clearLastResponse(): Promise<void>
+    setHasHandler(enabled: boolean): Promise<void>
+    handled(requestId: string, behavior: NotificationBehaviorRecord | null): Promise<void>
+    addListener<Event extends keyof NotificationEvents>(
+      event: Event,
+      listener: (...args: NotificationEvents[Event]) => void,
+    ): () => void
+  }
+  print: {
+    print(options: PrintRequest): Promise<void>
+    printToFile(options: PrintToFileRequest): Promise<FilePrintResult>
+  }
+  screenCapture: {
+    isAvailable(): Promise<boolean>
+    prevent(key: string): Promise<void>
+    allow(key: string): Promise<void>
   }
   keepAwake: {
     activate(tag: string): Promise<void>

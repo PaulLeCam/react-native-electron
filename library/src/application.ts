@@ -2,6 +2,18 @@ import { callRemoteSync } from './renderer/remoteSync.js'
 import { UnavailabilityError } from './shared/errors.js'
 import type { ApplicationConstants } from './types.js'
 
+/** Expo's `ApplicationReleaseType` values, for `getIosApplicationReleaseTypeAsync()` (unavailable) */
+export const ApplicationReleaseType = {
+  UNKNOWN: 0,
+  SIMULATOR: 1,
+  ENTERPRISE: 2,
+  DEVELOPMENT: 3,
+  AD_HOC: 4,
+  APP_STORE: 5,
+} as const
+export type ApplicationReleaseType =
+  (typeof ApplicationReleaseType)[keyof typeof ApplicationReleaseType]
+
 function getConstants(): ApplicationConstants | null {
   const remote = typeof window === 'undefined' ? undefined : window.ReactNativeElectron?.application
   if (remote == null) {

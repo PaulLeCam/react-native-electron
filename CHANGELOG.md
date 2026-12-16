@@ -18,10 +18,15 @@
 - `AppState` supports the `blur` and `focus` events.
 - Added the `react-native-electron/application` module, implementing `expo-application`'s `applicationName` and `nativeApplicationVersion`.
 - Added the `react-native-electron/localization` module, implementing `expo-localization`'s `getLocales()`, `getCalendars()`, `useLocales()` and `useCalendars()` from the system languages.
+- Added the `react-native-electron/device` module, implementing `expo-device` with Node's `os` module.
+- Added the `react-native-electron/notifications` module, implementing a subset of `expo-notifications`: local notifications now, after a time interval or at a date, with Expo's foreground handler rule and responses.
+- Added the `react-native-electron/print` module, implementing `expo-print`: prints the current window or HTML rendered with JavaScript disabled, and writes PDFs.
+- Added the `react-native-electron/screen-capture` module, implementing `expo-screen-capture` with the windows' content protection on macOS and Windows.
 - Added the `react-native-electron/keep-awake` module, implementing `expo-keep-awake` with Electron's `powerSaveBlocker`.
 - Added the `react-native-electron/secure-store` module, implementing `expo-secure-store` with Electron's `safeStorage`.
 - Added `expo-clipboard` functions to the `react-native-electron/clipboard` module, including images and HTML, and the `@react-native-clipboard/clipboard` default export.
 - `Alert.alert()` supports the `'cancel'` button style, pressed when the dialog is dismissed with Escape.
+- Exported the remaining constants of the tracked Expo packages (enums, `isPasteButtonAvailable`, `ClipboardPasteButton`), so each module is a complete drop-in.
 - Calling a module that is not enabled for the window fails with an error whose `code` is `'ERR_UNAVAILABLE'`.
 - Example app now uses TypeScript, Electron Forge and Vite, and demonstrates each module, importing the Expo modules by their package names.
 

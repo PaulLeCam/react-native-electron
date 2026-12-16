@@ -1,9 +1,9 @@
 import { applicationName, nativeApplicationVersion } from 'expo-application'
-import { Platform } from 'react-native-electron'
+import { deviceName, osName, osVersion, supportedCpuArchitectures, totalMemory } from 'expo-device'
 
 import { Group, Panel, Row } from '../components'
 
-const OS_NAMES: Record<string, string> = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }
+const GIGABYTE = 1024 ** 3
 
 export function AboutPanel() {
   return (
@@ -13,7 +13,19 @@ export function AboutPanel() {
       <Group>
         <Row first label="Application" value={applicationName ?? 'Unknown'} />
         <Row label="Version" value={nativeApplicationVersion ?? 'Unknown'} />
-        <Row label="Operating system" value={OS_NAMES[Platform.nativeOS] ?? Platform.nativeOS} />
+      </Group>
+      <Group>
+        <Row
+          first
+          label="Operating system"
+          value={osName == null ? 'Unknown' : `${osName} ${osVersion ?? ''}`.trim()}
+        />
+        <Row label="Computer name" value={deviceName ?? 'Unknown'} />
+        <Row
+          label="Memory"
+          value={totalMemory == null ? 'Unknown' : `${Math.round(totalMemory / GIGABYTE)} GB`}
+        />
+        <Row label="Architecture" value={supportedCpuArchitectures?.join(', ') ?? 'Unknown'} />
       </Group>
     </Panel>
   )

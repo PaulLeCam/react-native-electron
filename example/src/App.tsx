@@ -16,17 +16,32 @@ import { DialogsPanel } from './panels/Dialogs'
 import { KeepAwakePanel, KeepDisplayAwake } from './panels/KeepAwake'
 import { LanguagePanel } from './panels/Language'
 import { LinksPanel, useDeepLinkedWebsite, type Website } from './panels/Links'
+import { NotificationsPanel } from './panels/Notifications'
+import { PrintPanel } from './panels/Print'
+import { PrivacyPanel } from './panels/Privacy'
 import { SecureStoragePanel } from './panels/SecureStorage'
 import { usePalette } from './theme'
 
 type Section =
-  'links' | 'clipboard' | 'dialogs' | 'secureStorage' | 'keepAwake' | 'language' | 'about'
+  | 'links'
+  | 'clipboard'
+  | 'dialogs'
+  | 'notifications'
+  | 'print'
+  | 'secureStorage'
+  | 'privacy'
+  | 'keepAwake'
+  | 'language'
+  | 'about'
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'links', label: 'Links' },
   { id: 'clipboard', label: 'Clipboard' },
   { id: 'dialogs', label: 'Dialogs' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'print', label: 'Print' },
   { id: 'secureStorage', label: 'Secure storage' },
+  { id: 'privacy', label: 'Privacy' },
   { id: 'keepAwake', label: 'Keep awake' },
   { id: 'language', label: 'Language & region' },
   { id: 'about', label: 'About' },
@@ -212,6 +227,7 @@ export default function App() {
   const [section, setSection] = useState<Section>('links')
   const [website, setWebsite] = useState<Website>('React Native')
   const [keepAwake, setKeepAwake] = useState(false)
+  const [hiddenFromCapture, setHiddenFromCapture] = useState(false)
 
   const onDeepLink = useCallback((linked: Website) => {
     setWebsite(linked)
@@ -230,8 +246,17 @@ export default function App() {
     case 'dialogs':
       panel = <DialogsPanel />
       break
+    case 'notifications':
+      panel = <NotificationsPanel />
+      break
+    case 'print':
+      panel = <PrintPanel />
+      break
     case 'secureStorage':
       panel = <SecureStoragePanel />
+      break
+    case 'privacy':
+      panel = <PrivacyPanel hidden={hiddenFromCapture} onChange={setHiddenFromCapture} />
       break
     case 'keepAwake':
       panel = <KeepAwakePanel enabled={keepAwake} onChange={setKeepAwake} />

@@ -17,25 +17,41 @@ export type Locale = {
   temperatureUnit: 'celsius' | 'fahrenheit' | null
 }
 
-export type CalendarIdentifier =
-  | 'buddhist'
-  | 'chinese'
-  | 'coptic'
-  | 'dangi'
-  | 'ethioaa'
-  | 'ethiopic'
-  | 'gregory'
-  | 'hebrew'
-  | 'indian'
-  | 'islamic'
-  | 'islamic-civil'
-  | 'islamic-rgsa'
-  | 'islamic-tbla'
-  | 'islamic-umalqura'
-  | 'iso8601'
-  | 'japanese'
-  | 'persian'
-  | 'roc'
+/** Expo's `CalendarIdentifier` values, the Unicode calendar identifiers */
+export const CalendarIdentifier = {
+  BUDDHIST: 'buddhist',
+  CHINESE: 'chinese',
+  COPTIC: 'coptic',
+  DANGI: 'dangi',
+  ETHIOAA: 'ethioaa',
+  ETHIOPIC: 'ethiopic',
+  GREGORY: 'gregory',
+  GREGORIAN: 'gregory',
+  HEBREW: 'hebrew',
+  INDIAN: 'indian',
+  ISLAMIC: 'islamic',
+  ISLAMIC_CIVIL: 'islamic-civil',
+  ISLAMIC_RGSA: 'islamic-rgsa',
+  ISLAMIC_TBLA: 'islamic-tbla',
+  ISLAMIC_UMALQURA: 'islamic-umalqura',
+  ISO8601: 'iso8601',
+  JAPANESE: 'japanese',
+  PERSIAN: 'persian',
+  ROC: 'roc',
+} as const
+export type CalendarIdentifier = (typeof CalendarIdentifier)[keyof typeof CalendarIdentifier]
+
+/** Expo's `Weekday` values, 1 is Sunday */
+export const Weekday = {
+  SUNDAY: 1,
+  MONDAY: 2,
+  TUESDAY: 3,
+  WEDNESDAY: 4,
+  THURSDAY: 5,
+  FRIDAY: 6,
+  SATURDAY: 7,
+} as const
+export type Weekday = (typeof Weekday)[keyof typeof Weekday]
 
 export type Calendar = {
   calendar: CalendarIdentifier | null

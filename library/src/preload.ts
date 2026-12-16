@@ -14,6 +14,48 @@ const api: ReactNativeElectron = {
   application: {
     getConstants: () => ipcRenderer.sendSync(channel('application', 'constants')),
   },
+  device: {
+    getConstants: () => ipcRenderer.sendSync(channel('device', 'constants')),
+    getUptime: () => ipcRenderer.invoke(channel('device', 'getUptime')),
+  },
+  notifications: {
+    schedule: (request) => ipcRenderer.invoke(channel('notifications', 'schedule'), request),
+    cancelScheduled: (identifier) =>
+      ipcRenderer.invoke(channel('notifications', 'cancelScheduled'), identifier),
+    cancelAllScheduled: () => ipcRenderer.invoke(channel('notifications', 'cancelAllScheduled')),
+    getAllScheduled: () => ipcRenderer.invoke(channel('notifications', 'getAllScheduled')),
+    getPresented: () => ipcRenderer.invoke(channel('notifications', 'getPresented')),
+    dismiss: (identifier) => ipcRenderer.invoke(channel('notifications', 'dismiss'), identifier),
+    dismissAll: () => ipcRenderer.invoke(channel('notifications', 'dismissAll')),
+    isSupported: () => ipcRenderer.invoke(channel('notifications', 'isSupported')),
+    getBadgeCount: () => ipcRenderer.invoke(channel('notifications', 'getBadgeCount')),
+    setBadgeCount: (count) => ipcRenderer.invoke(channel('notifications', 'setBadgeCount'), count),
+    getLastResponse: () => ipcRenderer.invoke(channel('notifications', 'getLastResponse')),
+    getLastResponseSync: () => ipcRenderer.sendSync(channel('notifications', 'lastResponse')),
+    clearLastResponse: () => ipcRenderer.invoke(channel('notifications', 'clearLastResponse')),
+    setHasHandler: (enabled) =>
+      ipcRenderer.invoke(channel('notifications', 'setHasHandler'), enabled),
+    handled: (requestId, behavior) =>
+      ipcRenderer.invoke(channel('notifications', 'handled'), requestId, behavior),
+    addListener(event, listener) {
+      const handler = (_event: unknown, ...args: Array<unknown>) => {
+        ;(listener as (...args: Array<unknown>) => void)(...args)
+      }
+      ipcRenderer.on(channel('notifications', event), handler)
+      return () => {
+        ipcRenderer.removeListener(channel('notifications', event), handler)
+      }
+    },
+  },
+  print: {
+    print: (options) => ipcRenderer.invoke(channel('print', 'print'), options),
+    printToFile: (options) => ipcRenderer.invoke(channel('print', 'printToFile'), options),
+  },
+  screenCapture: {
+    isAvailable: () => ipcRenderer.invoke(channel('screenCapture', 'isAvailable')),
+    prevent: (key) => ipcRenderer.invoke(channel('screenCapture', 'prevent'), key),
+    allow: (key) => ipcRenderer.invoke(channel('screenCapture', 'allow'), key),
+  },
   keepAwake: {
     activate: (tag) => ipcRenderer.invoke(channel('keepAwake', 'activate'), tag),
     deactivate: (tag) => ipcRenderer.invoke(channel('keepAwake', 'deactivate'), tag),

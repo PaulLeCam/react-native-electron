@@ -180,7 +180,7 @@ Returns the value for the current OS (`win32`, `linux` or `darwin`) if present, 
 
 ## Additional APIs
 
-These modules provide additional functionalities not part of the main React Native APIs. Most of them implement a subset of a community package's API, so the package can be aliased to the module in the renderer bundler config, like `react-native` is aliased to `react-native-electron`. Functions of the package that Electron cannot support are exported, but throw or reject with an error whose `code` is `'ERR_UNAVAILABLE'`.
+These modules provide additional functionalities not part of the main React Native APIs. Each module exports every name of the package it implements, so aliasing the package is a drop-in replacement: unsupported functions throw or reject with an error whose `code` is `'ERR_UNAVAILABLE'`. Most of them implement a subset of a community package's API, so the package can be aliased to the module in the renderer bundler config, like `react-native` is aliased to `react-native-electron`. Functions of the package that Electron cannot support are exported, but throw or reject with an error whose `code` is `'ERR_UNAVAILABLE'`.
 
 Each module must be enabled for the window in `attach()`, using the module name in the heading below.
 
@@ -194,8 +194,12 @@ export default defineConfig({
       { find: /^react-native$/, replacement: 'react-native-electron' },
       { find: /^expo-application$/, replacement: 'react-native-electron/application' },
       { find: /^expo-clipboard$/, replacement: 'react-native-electron/clipboard' },
+      { find: /^expo-device$/, replacement: 'react-native-electron/device' },
       { find: /^expo-keep-awake$/, replacement: 'react-native-electron/keep-awake' },
       { find: /^expo-localization$/, replacement: 'react-native-electron/localization' },
+      { find: /^expo-notifications$/, replacement: 'react-native-electron/notifications' },
+      { find: /^expo-print$/, replacement: 'react-native-electron/print' },
+      { find: /^expo-screen-capture$/, replacement: 'react-native-electron/screen-capture' },
       { find: /^expo-secure-store$/, replacement: 'react-native-electron/secure-store' },
     ],
   },
@@ -211,8 +215,23 @@ Implements [`expo-application`](https://docs.expo.dev/versions/latest/sdk/applic
 - `applicationName: string | null`: `app.getName()`
 - `nativeApplicationVersion: string | null`: `app.getVersion()`
 - `applicationId: null`, `nativeBuildVersion: null`: Electron has no equivalent
+- `ApplicationReleaseType` is exported with Expo's values.
 
 Both constants are `null` if the window is not attached with the `application` module. All the functions (`getInstallationTimeAsync()`, `getLastUpdateTimeAsync()` and the Android and iOS specific ones) are unavailable.
+
+### Device (`device`)
+
+Implements [`expo-device`](https://docs.expo.dev/versions/latest/sdk/device/) (tracked version: 58.0), exported by the `react-native-electron/device` module.
+
+- `osName`: `'Mac OS'`, `'Windows'` or `'Linux'`, the names used by Expo on web.
+- `osVersion`: the OS version from `process.getSystemVersion()`, such as `15.2` on macOS (not the kernel version).
+- `osBuildId`: Node's `os.version()`. `deviceName`: the host name. `totalMemory`: `os.totalmem()` in bytes. `supportedCpuArchitectures`: `[os.arch()]`.
+- `brand` and `manufacturer`: `'Apple'` on macOS, otherwise `null`.
+- `deviceType`: `DeviceType.DESKTOP`, `isDevice`: `true`.
+- `modelId`, `modelName`, `designName`, `productName`, `deviceYearClass`, `osInternalBuildId`, `osBuildFingerprint`, `platformApiLevel`: `null`, Electron has no equivalent.
+- `getDeviceTypeAsync()` resolves with `DeviceType.DESKTOP`, `getUptimeAsync()` with the milliseconds since the system booted, `getMaxMemoryAsync()` with `Number.MAX_SAFE_INTEGER` (as Expo on iOS), `isRootedExperimentalAsync()` and `isSideLoadingEnabledAsync()` with `false`, `getPlatformFeaturesAsync()` with `[]` and `hasPlatformFeatureAsync()` with `false`.
+
+If the window is not attached with the `device` module, constants other than `isDevice` are `null` and the functions reject with `ERR_UNAVAILABLE`.
 
 ### Keep awake (`keepAwake`)
 
@@ -222,6 +241,7 @@ Implements [`expo-keep-awake`](https://docs.expo.dev/versions/latest/sdk/keep-aw
 - `useKeepAwake(tag?: string, options?: KeepAwakeOptions): void`: keeps the display awake while the component is mounted.
 - `isAvailableAsync(): Promise<boolean>`: resolves to `true` if the window is attached with the `keepAwake` module.
 - `addListener()` is unavailable.
+- `KeepAwakeEventState` is exported with Expo's values.
 
 Blockers are released when their window reloads, navigates to another page or is closed.
 
@@ -232,8 +252,49 @@ Implements [`expo-localization`](https://docs.expo.dev/versions/latest/sdk/local
 - `getLocales()`: one locale per language of `app.getPreferredSystemLanguages()`, the preferred one first. Locale fields are derived with the `Intl` APIs: `languageTag`, `languageCode`, `languageScriptCode`, `regionCode`, `languageRegionCode`, `textDirection`, `decimalSeparator`, `digitGroupingSeparator`, `measurementSystem` (`'us'` or `'metric'`) and `temperatureUnit` are set, the currency fields are `null`. `measurementSystem` and `temperatureUnit` are `null` for languages without a region.
 - `getCalendars()`: a single calendar for the preferred language, with `calendar`, `timeZone`, `uses24hourClock` and `firstWeekday` (1 is Sunday).
 - `useLocales()` and `useCalendars()`: same values, they do not update when the system settings change.
+- `CalendarIdentifier` and `Weekday` are exported with Expo's values.
 
 If the window is not attached with the `localization` module, the locales are derived from `navigator.languages`.
+
+### Notifications (`notifications`)
+
+Implements a subset of [`expo-notifications`](https://docs.expo.dev/versions/latest/sdk/notifications/) (tracked version: 58.1) with [Electron's `Notification`](https://www.electronjs.org/docs/latest/api/notification), exported by the `react-native-electron/notifications` module. Notifications are shown and scheduled by the main process.
+
+- `scheduleNotificationAsync(request: NotificationRequestInput): Promise<string>`: resolves with the notification identifier. Supported triggers are `null` (now), `{ type: SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, repeats? }` (`seconds` must be more than 0, and at least 60 when repeating, as in Expo) and `{ type: SchedulableTriggerInputTypes.DATE, date }` (a past date shows the notification now). Other triggers reject with `ERR_UNAVAILABLE`. The content's `title`, `subtitle`, `body` and `data` are supported, `sound: false` shows the notification silently, other fields are ignored.
+- `getAllScheduledNotificationsAsync()`, `cancelScheduledNotificationAsync(identifier)`, `cancelAllScheduledNotificationsAsync()` and `getNextTriggerDateAsync(trigger)`.
+- `getPresentedNotificationsAsync()`, `dismissNotificationAsync(identifier)` and `dismissAllNotificationsAsync()`: notifications are presented until they are closed or clicked, up to the 100 most recent per window (the system does not always report notifications dismissed from its notification center).
+- `addNotificationReceivedListener()`, `addNotificationResponseReceivedListener()`, `addNotificationResponseClearedListener()`, `getLastNotificationResponse()`, `getLastNotificationResponseAsync()`, `clearLastNotificationResponse()`, `clearLastNotificationResponseAsync()` and `useLastNotificationResponse()`. Clicking a notification restores and focuses its window, then sends the response with `DEFAULT_ACTION_IDENTIFIER`. The last response is kept by the main process, so a page reloaded after the click still gets it.
+- `setNotificationHandler(handler)`: follows Expo's foreground rule, the foreground being the window that scheduled the notification being focused. When it is focused, the notification is shown only if the handler returns `shouldShowBanner` or `shouldShowList` (or the deprecated `shouldShowAlert`), and not shown without a handler. When it is not focused, the notification is always shown. Received listeners are called either way. The main process waits 3 seconds for the handler, then calls `handleError` with a `NotificationTimeoutError` and does not show the notification.
+- `getPermissionsAsync()` and `requestPermissionsAsync()`: granted if the system supports notifications, otherwise denied, `canAskAgain` is `false`. There is no permission prompt on desktop, the system settings decide.
+- `getBadgeCountAsync()` and `setBadgeCountAsync(count)`: [`app.setBadgeCount()`](https://www.electronjs.org/docs/latest/api/app#appsetbadgecountcount-linux-macos) on macOS and Linux (Unity), `setBadgeCountAsync()` resolves `false` on Windows.
+- Push tokens, topics, background tasks and categories reject with `ERR_UNAVAILABLE`. Android channels and exact alarm permissions return Expo's values on other platforms (`[]`, `null` or granted). `addPushTokenListener()` and `addNotificationsDroppedListener()` never call their listener.
+
+A notification belongs to the window that scheduled it: its events are only sent to this window, the functions listing, cancelling and dismissing all notifications only act on this window's notifications, and its scheduled notifications are cancelled when the window is closed. An identifier used by another window rejects.
+
+On macOS, notifications are only shown by signed apps whose code signature matches the bundle identifier: unsigned development builds may not show them.
+
+### Print (`print`)
+
+Implements [`expo-print`](https://docs.expo.dev/versions/latest/sdk/print/) (tracked version: 58.0) with [`webContents.print()`](https://www.electronjs.org/docs/latest/api/web-contents#contentsprintoptions-callback) and [`webContents.printToPDF()`](https://www.electronjs.org/docs/latest/api/web-contents#contentsprinttopdfoptions), exported by the `react-native-electron/print` module.
+
+- `printAsync(options: PrintOptions): Promise<void>`: opens the system print dialog and resolves when it closes, also when the user cancels. Calls from the same window wait for the previous dialog to close. Without `html` or `uri`, prints the current window, like Expo on web. With `html` or `uri`, prints the document from a hidden window.
+- `printToFileAsync(options?: FilePrintOptions): Promise<FilePrintResult>`: writes a PDF to the app's temp directory (`app.getPath('temp')`) and resolves with `{ uri, numberOfPages, base64? }`. Without `html`, prints the current window. Deleting the file is up to the app.
+- `width` and `height` (points, US Letter 612×792 by default), `margins` (points) and `orientation` (`Orientation.portrait` or `Orientation.landscape`, `printAsync()` only) are supported. `printerUrl`, `useMarkupFormatter`, `markupFormatterIOS` and `textZoom` are ignored.
+- `selectPrinterAsync()` is unavailable.
+
+Documents are rendered with JavaScript disabled, without access to local files, and navigation and new windows are denied: content built by scripts prints blank, local images must be inlined as data URLs, and `uri` must be an `http:` or `https:` URL of an HTML page (an invalid URI rejects with `Invalid URI`, a PDF with `ERR_UNAVAILABLE`). A document that takes more than 30 seconds to load rejects with `Timed out loading the document`.
+
+### Screen capture (`screenCapture`)
+
+Implements [`expo-screen-capture`](https://docs.expo.dev/versions/latest/sdk/screen-capture/) (tracked version: 58.0) with [`setContentProtection()`](https://www.electronjs.org/docs/latest/api/base-window#winsetcontentprotectionenable-macos-windows), exported by the `react-native-electron/screen-capture` module. Content protection is supported on macOS and Windows only.
+
+- `preventScreenCaptureAsync(key?: string): Promise<void>` and `allowScreenCaptureAsync(key?: string): Promise<void>`, with `'default'` as default key: the window is hidden from screenshots and screen recordings until every key is allowed again, including keys held by other views of the same window.
+- `usePreventScreenCapture(key?: string): void`: prevents screen capture while the component is mounted.
+- `isAvailableAsync(): Promise<boolean>`: `true` on macOS and Windows if the window is attached with the `screenCapture` module.
+- `getPermissionsAsync()`, `requestPermissionsAsync()` and `usePermissions()`: granted, no permission is needed.
+- Screenshot listeners (`addScreenshotListener()`, `removeScreenshotListener()`, `useScreenshotListener()`) and app switcher protection (`enableAppSwitcherProtectionAsync()`, `disableAppSwitcherProtectionAsync()`) are unavailable.
+
+Keys are released when their page reloads, navigates to another page or is closed.
 
 ### Secure store (`secureStore`)
 
@@ -260,6 +321,7 @@ Implements [`expo-clipboard`](https://docs.expo.dev/versions/latest/sdk/clipboar
 - `hasImageAsync(): Promise<boolean>`
 - `getString(): Promise<string>`, `setString(value: string): Promise<void>` and `hasString(): Promise<boolean>`, also available on the default export (`Clipboard`).
 - The URL functions (`getUrlAsync()`, `setUrlAsync()`, `hasUrlAsync()`) and clipboard listeners (`addClipboardListener()`, `removeClipboardListener()`) are unavailable, as well as the `ClipboardPasteButton` component, which is not exported.
+- `ContentType` and `StringFormat` are exported with Expo's values, `isPasteButtonAvailable` is `false` and `ClipboardPasteButton` renders nothing, as on web.
 
 ## License
 

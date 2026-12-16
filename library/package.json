@@ -44,6 +44,22 @@
       "types": "./dist/secure-store.d.ts",
       "default": "./dist/secure-store.js"
     },
+    "./device": {
+      "types": "./dist/device.d.ts",
+      "default": "./dist/device.js"
+    },
+    "./screen-capture": {
+      "types": "./dist/screen-capture.d.ts",
+      "default": "./dist/screen-capture.js"
+    },
+    "./print": {
+      "types": "./dist/print.d.ts",
+      "default": "./dist/print.js"
+    },
+    "./notifications": {
+      "types": "./dist/notifications.d.ts",
+      "default": "./dist/notifications.js"
+    },
     "./main": {
       "types": "./dist/main.d.ts",
       "default": "./dist/main.js"
@@ -69,8 +85,12 @@
     "electron": "^45.7.0",
     "expo-application": "^58.1.2",
     "expo-clipboard": "^58.0.4",
+    "expo-device": "^58.0.5",
     "expo-keep-awake": "^58.0.4",
     "expo-localization": "^58.0.5",
+    "expo-notifications": "^58.1.11",
+    "expo-print": "^58.0.9",
+    "expo-screen-capture": "^58.0.6",
     "expo-secure-store": "^58.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

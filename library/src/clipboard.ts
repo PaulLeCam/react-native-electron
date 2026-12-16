@@ -2,9 +2,31 @@ import { callRemote } from './renderer/remote.js'
 import { UnavailabilityError } from './shared/errors.js'
 import type { ClipboardImage } from './types.js'
 
-export type { ClipboardImage }
+/** Expo's `ContentType` values */
+export const ContentType = {
+  PLAIN_TEXT: 'plain-text',
+  HTML: 'html',
+  IMAGE: 'image',
+  URL: 'url',
+} as const
+export type ContentType = (typeof ContentType)[keyof typeof ContentType]
 
-export type StringFormat = 'plainText' | 'html'
+/** Expo's `StringFormat` values */
+export const StringFormat = {
+  PLAIN_TEXT: 'plainText',
+  HTML: 'html',
+} as const
+export type StringFormat = (typeof StringFormat)[keyof typeof StringFormat]
+
+/** `false`: the paste button is iOS only */
+export const isPasteButtonAvailable: boolean = false
+
+/** Renders nothing: the paste button is iOS only, as on web */
+export function ClipboardPasteButton(_props: Record<string, unknown>): null {
+  return null
+}
+
+export type { ClipboardImage }
 
 export type GetStringOptions = {
   /** Returns the plain text if the clipboard has no HTML */

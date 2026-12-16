@@ -4,9 +4,13 @@ export type ModuleName =
   | 'application'
   | 'appState'
   | 'clipboard'
+  | 'device'
   | 'keepAwake'
   | 'linking'
   | 'localization'
+  | 'notifications'
+  | 'print'
+  | 'screenCapture'
   | 'secureStore'
 
 export function channel(module: ModuleName, method: string): string {
@@ -20,5 +24,7 @@ export function channel(module: ModuleName, method: string): string {
  */
 export const SYNC_CHANNELS: ReadonlyArray<string> = [
   channel('application', 'constants'),
+  channel('device', 'constants'),
+  channel('notifications', 'lastResponse'),
   channel('localization', 'systemLanguages'),
 ]

@@ -22,9 +22,13 @@ const createWindow = () => {
       application: true,
       appState: true,
       clipboard: true,
+      device: true,
       keepAwake: true,
       linking: true,
       localization: true,
+      notifications: true,
+      print: true,
+      screenCapture: true,
       secureStore: true,
     },
   })

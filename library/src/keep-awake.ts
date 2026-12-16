@@ -3,6 +3,12 @@ import { useEffect, useId } from 'react'
 import { callRemote } from './renderer/remote.js'
 import { UnavailabilityError } from './shared/errors.js'
 
+/** Expo's `KeepAwakeEventState` values */
+export const KeepAwakeEventState = {
+  RELEASE: 'release',
+} as const
+export type KeepAwakeEventState = (typeof KeepAwakeEventState)[keyof typeof KeepAwakeEventState]
+
 export type KeepAwakeOptions = {
   /** Accepted for compatibility, deactivation errors are always ignored by `useKeepAwake()` */
   suppressDeactivateWarnings?: boolean
