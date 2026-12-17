@@ -332,7 +332,7 @@ Connections, statements and open transactions of a page are closed (and rolled b
 
 ### Key-value store (`sqlite-kv-store`)
 
-Implements the [`expo-sqlite/kv-store`](https://docs.expo.dev/versions/latest/sdk/sqlite/#key-value-storage) key-value store (tracked version: 58.0), exported by the `react-native-electron/sqlite-kv-store` module and enabled by the `sqlite` module: grant the store's database, `ExpoSQLiteStorage` for the default `Storage`, in `databases`. Alias `expo-sqlite/kv-store` before `expo-sqlite`, or `@react-native-async-storage/async-storage` for the `AsyncStorage`-compatible methods.
+Implements the [`expo-sqlite/kv-store`](https://docs.expo.dev/versions/latest/sdk/sqlite/#key-value-storage) key-value store (tracked version: 58.0), exported by the `react-native-electron/sqlite-kv-store` module and enabled by the `sqlite` module: grant the store's database, `ExpoSQLiteStorage` for the default `Storage`, in `databases`. Alias `expo-sqlite/kv-store` before `expo-sqlite`. Like Expo's, the store implements the `getItem()`, `setItem()`, `removeItem()`, `mergeItem()`, `getAllKeys()`, `clear()`, `multiGet()`, `multiSet()`, `multiRemove()` and `multiMerge()` methods of `@react-native-async-storage/async-storage`'s `AsyncStorage`, but not its other exports such as `useAsyncStorage()`, so it is not a drop-in for that package.
 
 - `Storage`, `AsyncStorage` and the default export are the same `SQLiteStorage` instance, `new SQLiteStorage(databaseName)` uses another database. The data format is Expo's, so a database can be read by Expo apps.
 - Asynchronous methods (`getItemAsync()`, `setItemAsync()`, `multiSet()`, `mergeItem()`...) use a connection of the page, `multiSet()`, `multiRemove()` and `multiMerge()` writing in one transaction.
